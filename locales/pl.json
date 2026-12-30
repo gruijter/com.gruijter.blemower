@@ -8,7 +8,8 @@
     "password": "Hasło",
     "topic": "Temat bazowy",
     "incomplete": "Host i temat bazowy muszą być wypełnione!",
-    "connect": "POŁĄCZ"
+    "connect": "POŁĄCZ",
+    "optional": "Opcjonalnie"
   },
   "device": {
     "connectionError": "Utracono połączenie MQTT, ponowne łączenie...",
@@ -17,6 +18,17 @@
     "mowAlreadyPending": "Koszenie już oczekuje. Kosiarka najpierw kończy ładowanie.",
     "bridgeUpdateAvailable": "BLE Mower MQTT ma dostępną nową wersję mostka: __version__. Zaktualizuj swój mostek",
     "bridgeUpdateRequired": "BLE Mower MQTT ma dostępną nową wersję mostka. Zaktualizuj swój mostek",
-    "migrating": "Trwa migracja urządzenia. Proszę czekać!"
+    "migrating": "Trwa migracja urządzenia. Proszę czekać!",
+    "bridgeOffline": "Mostek jest offline.",
+    "mowerOffline": "Kosiarka nie jest połączona."
+  },
+  "errors": {
+    "brokerNotConnected": "Brak połączenia z brokerem MQTT.",
+    "invalidTimeRange": "Nieprawidłowy przedział czasu: __range__. Przykład: 10:00-11:00.",
+    "noDaySelected": "Wybierz co najmniej jeden dzień.",
+    "invalidDuration": "Czas musi wynosić od 1 do 480 minut.",
+    "stateNotSelectable": "Tego stanu nie można wybrać.",
+    "noMowersFound": "Nie znaleziono kosiarek. Czy mostek działa?",
+    "pairingFailed": "Nie udało się dodać kosiarki: __error__"
   }
 }

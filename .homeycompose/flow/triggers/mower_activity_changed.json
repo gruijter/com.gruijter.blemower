@@ -39,7 +39,7 @@
   ],
   "tokens": [
     {
-      "name": "activity",
+      "name": "mower_activity",
       "type": "string",
       "title": {
         "en": "Activity",

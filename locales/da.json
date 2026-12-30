@@ -8,7 +8,8 @@
     "password": "Adgangskode",
     "topic": "Basis-emne",
     "incomplete": "Værtsnavn og basis-emne skal udfyldes!",
-    "connect": "FORBIND"
+    "connect": "FORBIND",
+    "optional": "Valgfrit"
   },
   "device": {
     "connectionError": "MQTT-forbindelse afbrudt, genforbinder...",
@@ -17,6 +18,17 @@
     "mowAlreadyPending": "Klipning afventer allerede. Plæneklipperen lader færdig først.",
     "bridgeUpdateAvailable": "BLE Mower MQTT har en ny broversion tilgængelig: __version__. Opdater din bro",
     "bridgeUpdateRequired": "BLE Mower MQTT har en ny broversion tilgængelig. Opdater din bro",
-    "migrating": "Enheden migreres. Vent venligst!"
+    "migrating": "Enheden migreres. Vent venligst!",
+    "bridgeOffline": "Broen er offline.",
+    "mowerOffline": "Plæneklipperen er ikke forbundet."
+  },
+  "errors": {
+    "brokerNotConnected": "Ingen forbindelse til MQTT-brokeren.",
+    "invalidTimeRange": "Ugyldigt tidsinterval: __range__. Eksempel: 10:00-11:00.",
+    "noDaySelected": "Vælg mindst én dag.",
+    "invalidDuration": "Varigheden skal være 1 til 480 minutter.",
+    "stateNotSelectable": "Denne tilstand kan ikke vælges.",
+    "noMowersFound": "Ingen plæneklippere fundet. Kører broen?",
+    "pairingFailed": "Kunne ikke tilføje en plæneklipper: __error__"
   }
 }

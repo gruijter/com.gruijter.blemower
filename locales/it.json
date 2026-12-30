@@ -8,7 +8,8 @@
     "password": "Password",
     "topic": "Topic di base",
     "incomplete": "L'host e il topic di base devono essere compilati!",
-    "connect": "CONNETTI"
+    "connect": "CONNETTI",
+    "optional": "Facoltativo"
   },
   "device": {
     "connectionError": "Connessione MQTT persa, riconnessione in corso...",
@@ -17,6 +18,17 @@
     "mowAlreadyPending": "Il taglio è già in attesa. Il tosaerba termina prima la ricarica.",
     "bridgeUpdateAvailable": "È disponibile una nuova versione del bridge di BLE Mower MQTT: __version__. Aggiorna il tuo bridge",
     "bridgeUpdateRequired": "È disponibile una nuova versione del bridge di BLE Mower MQTT. Aggiorna il tuo bridge",
-    "migrating": "Migrazione del dispositivo in corso. Attendere!"
+    "migrating": "Migrazione del dispositivo in corso. Attendere!",
+    "bridgeOffline": "Il bridge è offline.",
+    "mowerOffline": "Il tosaerba non è connesso."
+  },
+  "errors": {
+    "brokerNotConnected": "Nessuna connessione al broker MQTT.",
+    "invalidTimeRange": "Fascia oraria non valida: __range__. Esempio: 10:00-11:00.",
+    "noDaySelected": "Seleziona almeno un giorno.",
+    "invalidDuration": "La durata deve essere da 1 a 480 minuti.",
+    "stateNotSelectable": "Questo stato non può essere selezionato.",
+    "noMowersFound": "Nessun tosaerba trovato. Il bridge è in funzione?",
+    "pairingFailed": "Impossibile aggiungere un tosaerba: __error__"
   }
 }

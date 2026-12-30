@@ -8,7 +8,8 @@
     "password": "Mot de passe",
     "topic": "Sujet de base",
     "incomplete": "L'hôte et le sujet de base doivent être remplis !",
-    "connect": "CONNECTER"
+    "connect": "CONNECTER",
+    "optional": "Facultatif"
   },
   "device": {
     "connectionError": "Connexion MQTT perdue, reconnexion en cours...",
@@ -17,6 +18,17 @@
     "mowAlreadyPending": "La tonte est déjà en attente. La tondeuse termine d’abord sa charge.",
     "bridgeUpdateAvailable": "Une nouvelle version du pont BLE Mower MQTT est disponible : __version__. Veuillez mettre à jour votre pont",
     "bridgeUpdateRequired": "Une nouvelle version du pont BLE Mower MQTT est disponible. Veuillez mettre à jour votre pont",
-    "migrating": "L'appareil est en cours de migration. Veuillez patienter !"
+    "migrating": "L'appareil est en cours de migration. Veuillez patienter !",
+    "bridgeOffline": "Le pont est hors ligne.",
+    "mowerOffline": "La tondeuse n'est pas connectée."
+  },
+  "errors": {
+    "brokerNotConnected": "Pas de connexion au courtier MQTT.",
+    "invalidTimeRange": "Plage horaire non valide : __range__. Exemple : 10:00-11:00.",
+    "noDaySelected": "Sélectionnez au moins un jour.",
+    "invalidDuration": "La durée doit être de 1 à 480 minutes.",
+    "stateNotSelectable": "Cet état ne peut pas être sélectionné.",
+    "noMowersFound": "Aucune tondeuse trouvée. Le pont fonctionne-t-il ?",
+    "pairingFailed": "Impossible d'ajouter une tondeuse : __error__"
   }
 }

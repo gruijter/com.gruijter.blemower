@@ -67,7 +67,6 @@ module.exports = class MyDriver extends Homey.Driver {
       'alarm_safety',
       'alarm_stuck',
       'alarm_connectivity',
-      'alarm_battery',
     ];
 
     this._registerFlowCards();
@@ -82,11 +81,8 @@ module.exports = class MyDriver extends Homey.Driver {
 
     // Fires when mower_state changes to a specific value (filtered by dropdown)
     this.homey.flow.getDeviceTriggerCard('mower_state_changed')
-      .registerRunListener(async (args, state) => args.state === state.state);
-
-    // Fires when mower_activity changes (unfiltered, activity passed as token)
-    this.homey.flow.getDeviceTriggerCard('mower_activity_changed')
-      .registerRunListener(async () => true);
+      // Homey also fires this card itself, without our state: ignore that run.
+      .registerRunListener(async (args, state) => !!state && args.state === state.state);
 
     // Fires when a new mower error occurs (error != UNKNOWN)
     this.homey.flow.getDeviceTriggerCard('mower_error_occurred')
@@ -109,14 +105,16 @@ module.exports = class MyDriver extends Homey.Driver {
     this.homey.flow.getConditionCard('mower_activity_is')
       .registerRunListener(async (args) => {
         const currentActivity = args.device.getCapabilityValue('mower_activity');
-        return currentActivity === args.activity;
+        // The card's id LEAVING is GOING_OUT on the bridge.
+        const activity = args.activity === 'LEAVING' ? 'GOING_OUT' : args.activity;
+        return currentActivity === activity;
       });
 
     // Check if remaining mow time is below the given number of minutes
     this.homey.flow.getConditionCard('mower_remaining_time_below')
       .registerRunListener(async (args) => {
-        const remainingMins = args.device.getCapabilityValue('mower_remaining_time') || 0;
-        return remainingMins < args.minutes;
+        const remainingMins = args.device.getCapabilityValue('mower_remaining_time');
+        return typeof remainingMins === 'number' && remainingMins < args.minutes;
       });
 
     // Custom boolean active conditions
@@ -151,8 +149,8 @@ module.exports = class MyDriver extends Homey.Driver {
     for (const item of numericBelowConditions) {
       this.homey.flow.getConditionCard(item.id)
         .registerRunListener(async (args) => {
-          const val = args.device.getCapabilityValue(item.cap) || 0;
-          return val < args[item.arg];
+          const val = args.device.getCapabilityValue(item.cap);
+          return typeof val === 'number' && val < args[item.arg];
         });
     }
 
@@ -162,7 +160,7 @@ module.exports = class MyDriver extends Homey.Driver {
     this.homey.flow.getActionCard('set_mow_duration')
       .registerRunListener(async (args) => {
         const minutes = Math.round(args.minutes);
-        if (minutes < 1 || minutes > 480) throw new Error('Duration must be between 1 and 480 minutes');
+        if (minutes < 1 || minutes > 480) throw new Error(this.homey.__('errors.invalidDuration'));
         await args.device.setMowDuration(minutes);
       });
 
@@ -230,11 +228,12 @@ module.exports = class MyDriver extends Homey.Driver {
     let discovered = [];
 
     session.setHandler('mqtt_login', async (mqttSettings) => {
+      let client;
       try {
         this.log('[onPair] mqtt_login triggered for host:', mqttSettings.host);
 
         // Connect to verify
-        const client = await this.connectMQTT(mqttSettings);
+        client = await this.connectMQTT(mqttSettings);
 
         // Try to get actual device info from status topic
         const mowers = {};
@@ -248,7 +247,7 @@ module.exports = class MyDriver extends Homey.Driver {
               try {
                 const mowerData = JSON.parse(message.toString());
                 mowers[mac] = mowerData;
-                this.log(`[onPair] Discovered mower: ${mac}`, mowerData);
+                this.log(`[onPair] Discovered mower: ${mac}`);
               } catch (e) {
                 this.error(`[onPair] Failed to parse status JSON for ${mac}:`, e.message);
               }
@@ -264,18 +263,9 @@ module.exports = class MyDriver extends Homey.Driver {
           await sleep(100);
         }
 
-        // Clean up
-        try {
-          await client.unsubscribeAsync(statusTopicWildcard);
-          client.removeListener('message', messageListener);
-          await client.endAsync();
-        } catch (cleanupError) {
-          this.error('[onPair] Cleanup error:', cleanupError.message);
-        }
-
         const macs = Object.keys(mowers);
         if (macs.length === 0) {
-          throw new Error('No mowers found. Make sure the python bridge is running and has published a status.');
+          throw new Error(this.homey.__('errors.noMowersFound'));
         }
 
         discovered = macs.map((mac) => {
@@ -294,12 +284,17 @@ module.exports = class MyDriver extends Homey.Driver {
             ? scheduleTasksToWeekFields(mowerData.ScheduleTasks)
             : {};
 
+          // Take over the bridge's duration: from here on the Homey setting leads.
+          const minutes = Math.round(Number(mowerData && mowerData.customMowDuration) / 60);
+          const mowDuration = minutes >= 1 && minutes <= 480 ? { mow_duration: minutes } : {};
+
           const settings = {
             ...mqttSettings,
             manufacturer: mowerData && mowerData.Manufacturer ? mowerData.Manufacturer : 'Unknown',
             model: mowerData && mowerData.Model ? mowerData.Model : 'Unknown',
             serialNumber,
             ...scheduleFields,
+            ...mowDuration,
             // Set topic to the specific subtopic for this mower (base_topic/mac)
             topic: `${mqttSettings.topic}/${mac}`,
           };
@@ -313,11 +308,14 @@ module.exports = class MyDriver extends Homey.Driver {
           };
         });
 
-        this.log('[onPair] Returning success, found:', discovered);
+        // Never log the settings: they hold the MQTT password.
+        this.log('[onPair] Returning success, found:', discovered.map((mower) => mower.name));
         return { success: true };
       } catch (error) {
         this.error('[onPair] mqtt_login caught exception:', error.message, error.stack);
-        throw new Error(`Failed to discover mowers: ${error.message}`);
+        throw new Error(this.homey.__('errors.pairingFailed', { error: error.message }));
+      } finally {
+        if (client) await client.endAsync().catch((err) => this.error('[onPair] Cleanup error:', err.message));
       }
     });
 
@@ -342,7 +340,8 @@ module.exports = class MyDriver extends Homey.Driver {
         clean: true,
         queueQoSZero: false,
       };
-      const mqttClient = await mqtt.connectAsync(host, options);
+      // No retries on the first connection: the promise would never settle on a wrong port.
+      const mqttClient = await mqtt.connectAsync(host, options, false);
       return mqttClient;
     } catch (error) {
       this.error('MQTT connection error:', error);

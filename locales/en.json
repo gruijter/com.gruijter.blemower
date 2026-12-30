@@ -8,7 +8,8 @@
     "password": "Password",
     "topic": "Base Topic",
     "incomplete": "Host and Base Topic must be filled!",
-    "connect": "CONNECT"
+    "connect": "CONNECT",
+    "optional": "Optional"
   },
   "device": {
     "connectionError": "MQTT connection lost, reconnecting...",
@@ -17,6 +18,17 @@
     "mowAlreadyPending": "Mowing is already pending. The mower is finishing its charge first.",
     "bridgeUpdateAvailable": "BLE Mower MQTT has a new bridge version available: __version__. Please update your bridge",
     "bridgeUpdateRequired": "BLE Mower MQTT has a new bridge version available. Please update your bridge",
-    "migrating": "Device is migrating. Please wait!"
+    "migrating": "Device is migrating. Please wait!",
+    "bridgeOffline": "The bridge is offline.",
+    "mowerOffline": "The mower is not connected."
+  },
+  "errors": {
+    "brokerNotConnected": "No connection to the MQTT broker.",
+    "invalidTimeRange": "Invalid time range: __range__. Example: 10:00-11:00.",
+    "noDaySelected": "Select at least one day.",
+    "invalidDuration": "The duration must be 1 to 480 minutes.",
+    "stateNotSelectable": "You can't select this state.",
+    "noMowersFound": "No mowers found. Is the bridge running?",
+    "pairingFailed": "Could not add a mower: __error__"
   }
 }

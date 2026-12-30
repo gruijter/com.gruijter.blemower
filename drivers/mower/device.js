@@ -19,7 +19,6 @@
 
 'use strict';
 
-const { promisify } = require('util');
 const Homey = require('homey');
 const {
   SCHEDULE_SETTING_KEYS,
@@ -32,13 +31,9 @@ const {
 } = require('../../lib/schedule');
 const DeviceMigrator = require('../../lib/DeviceMigrator');
 
-const sleep = promisify(setTimeout);
-
-// Status JSON fields used by assertFieldSupported() to detect whether the bridge is
-// running a version new enough to understand the corresponding command. Only fields
-// that were introduced after the app's initial release are listed here — a command
-// with no matching field (MOW/PARK/PAUSE, RESET_BLADE_USAGE, GENERATE_LOOP_SIGNAL) has
-// no reliable signal to check and is intentionally left unguarded.
+// Status fields that show whether the bridge knows a command, see assertFieldSupported().
+// Commands without such a field (MOW, PARK, PAUSE, RESET_BLADE_USAGE, GENERATE_LOOP_SIGNAL)
+// are not guarded.
 const FEATURE_STATUS_FIELDS = [
   'ecoMode',
   'garageEnabled',
@@ -52,30 +47,29 @@ const FEATURE_STATUS_FIELDS = [
   'customMowDuration',
   'ScheduleTasks',
 ];
-// MowPending is deliberately NOT in the list above. It arrived with bridge v1.6.0, but
-// there is no v1.6.0-only command to guard with it — MOW has always worked. It is used
-// directly (see the mower_state listener) to refuse a second, pointless MOW, and stays
-// undefined on an older bridge so that command keeps going through unchanged.
 
-// A timestamp older than this is treated as "the mower has no value for this", not as a
-// real time in the past: mowers report 0 for an unset schedule, which older bridges
-// forwarded as 1970-01-01.
+// Mowers report 0 for an unset time, which bridges before v1.6.0 forwarded as 1970-01-01.
 const NO_VALUE_BEFORE_MS = Date.UTC(2000, 0, 1);
 
-// Backoff for rebuilding the MQTT client after a failed connection attempt. A bridge
-// reboot takes the broker with it when both run on the same host, and it can stay
-// unreachable for minutes, so back off instead of hammering it — but come back quickly
-// after a short blip.
+// Backoff after a failed connection attempt: a rebooting broker can be away for minutes.
 const RETRY_MIN_MS = 10 * 1000;
 const RETRY_MAX_MS = 5 * 60 * 1000;
 
-// Bridge v1.8.0 is the first to leave frostSensorEnabled out on a mower without a frost
-// sensor. Older bridges filled it in from the lift sensor on every mower, so their
-// status says nothing about frost support. Only live polls count, not the retained
-// status re-delivered on every reconnect, and a single optional read timing out drops
-// the field for one poll, so it has to stay absent for several polls in a row.
+// Before v1.8.0 the bridge sent frostSensorEnabled for every mower, so it says nothing about
+// frost support. One failed read drops the field for one poll, hence several polls in a row.
 const FROST_BRIDGE_MIN_VERSION = '1.8.0';
 const FROST_MISSING_POLLS = 5;
+
+const COLLISION_ALARM_MS = 10 * 1000;
+// Largest believable increase of a mower counter between two status updates.
+const MAX_STEP_COLLISIONS = 100;
+const MAX_STEP_CYCLES = 20;
+const MAX_STEP_RUNNING_SECONDS = 7 * 24 * 3600;
+// The running time is restored from a capability in hours with 1 decimal, up to 180 s off.
+const RUNNING_ROUNDING_SECONDS = 180;
+
+const ERROR_STATES = ['ERROR', 'FATAL_ERROR'];
+const CONNECTION_SETTING_KEYS = ['host', 'port', 'username', 'password', 'topic'];
 
 // First bridge version that checks for its own updates (LatestVersion/UpdateAvailable).
 // An older bridge can't tell which version is newest, so the app only says there is one.
@@ -92,49 +86,37 @@ const compareVersions = (a, b) => {
   return 0;
 };
 
+const isRealError = (error) => !!error && !['UNKNOWN', 'NO_ERROR', 'NONE'].includes(error);
+
+const isPlausibleCounter = (value, last, maxStep, slack = 0) => last === undefined
+  || (value >= last - slack && value <= last + maxStep);
+
 module.exports = class MyDevice extends Homey.Device {
 
   /**
-   * onInit is called when the device is initialized.
+   * onInit is called when the device is initialized, and again on every restartDevice().
    */
   async onInit() {
+    // A newer restart (changed settings) or a delete makes this run obsolete.
+    const run = this.restartRun || 0;
     try {
       this.log('MyDevice has been initialized:', this.getName());
-      this.settings = this.getSettings();
-      this.statusTopic = `${this.settings.topic}/status`;
-      this.commandTopic = `${this.settings.topic}/command`;
+      this.applySettings(this.getSettings());
       this.bridgeOnline = undefined;
       this.mowerOnline = undefined;
-      // The bridge update notice goes to the timeline once per (re)start of the device,
-      // and again only if an even newer version turns up while it runs.
+      // Bridge update notices are posted once per (re)start of the device.
       this.notifiedBridgeVersion = null;
       this.notifiedOldBridge = false;
       this.frostMissingPolls = 0;
-      // Status JSON fields actually seen from the bridge at least once, persisted so it
-      // survives restarts. A command whose feature was added to the bridge after the
-      // user's currently-running bridge version never has its field appear at all, so
-      // that field stays unseen and guards the corresponding write from silently
-      // no-opping on the real mower (see assertFieldSupported()).
       this.seenStatusFields = new Set(this.getStoreValue('seenStatusFields') || []);
 
-      await this.initTimezone();
       await this.migrate();
-      // Seed from the capability so an app restart during a pending mow doesn't re-fire
-      // mow_deferred. Stays false until the first v1.6.0+ status arrives, which is also
-      // the correct value for an older bridge that can never report it.
-      this._mowPending = !!this.getCapabilityValue('mower_mow_pending');
+
       // Before connecting: the retained status arrives while connectMQTT() still runs.
-      this.suspectCounters = {};
-      const lastColVal = this.getCapabilityValue('mower_collisions');
-      this.lastCollisions = typeof lastColVal === 'number' ? lastColVal : undefined;
+      this.restoreLastValues();
 
-      const lastCyclesVal = this.getCapabilityValue('mower_charging_cycles');
-      this.lastChargingCycles = typeof lastCyclesVal === 'number' ? lastCyclesVal : undefined;
-
-      const lastRunVal = this.getCapabilityValue('mower_running_time');
-      this.lastRunningTimeSeconds = typeof lastRunVal === 'number' ? lastRunVal * 3600 : undefined;
-
-      await this.connectMQTT();
+      await this.connectMQTT(run);
+      if (this.isObsolete(run)) return;
       this.registerListeners();
       this.registerFrostListener();
 
@@ -142,18 +124,45 @@ module.exports = class MyDevice extends Homey.Device {
       this.retryDelayMs = RETRY_MIN_MS;
       this.updateAvailability();
     } catch (error) {
+      if (this.isObsolete(run)) return;
       this.error(error);
-      // Clear the guard before retrying. It is only cleared further up, once the
-      // connection is up, so an onInit() that failed here (broker still unreachable
-      // because the bridge host is rebooting) used to leave restarting stuck at true —
-      // which made this very retry, and every later restartDevice() call, return
-      // immediately. The device then stayed disconnected until the app was restarted
-      // by hand, exactly the "no connection after a bridge reboot" symptom.
       this.restarting = false;
       const delay = this.retryDelayMs || RETRY_MIN_MS;
       this.retryDelayMs = Math.min(delay * 2, RETRY_MAX_MS);
       this.restartDevice(delay).catch((err) => this.error(err));
     }
+  }
+
+  isObsolete(run) {
+    return this.stopped || run !== (this.restartRun || 0);
+  }
+
+  /**
+   * Keeps a writable copy: the SDK freezes its settings objects.
+   */
+  applySettings(settings) {
+    this.settings = { ...settings };
+    this.statusTopic = `${this.settings.topic}/status`;
+    this.commandTopic = `${this.settings.topic}/command`;
+  }
+
+  /**
+   * Seeds the change detection from the capabilities, so an app restart fires no flows.
+   */
+  restoreLastValues() {
+    const numberOrUndefined = (cap) => {
+      const value = this.getCapabilityValue(cap);
+      return typeof value === 'number' ? value : undefined;
+    };
+    this._mowPending = !!this.getCapabilityValue('mower_mow_pending');
+    this._lastMowerState = this._lastMowerState || this.getCapabilityValue('mower_state');
+    this._lastError = this._lastError || this.getCapabilityValue('mower_error');
+
+    this.suspectCounters = {};
+    this.lastCollisions = numberOrUndefined('mower_collisions');
+    this.lastChargingCycles = numberOrUndefined('mower_charging_cycles');
+    const runningHours = numberOrUndefined('mower_running_time');
+    this.lastRunningTimeSeconds = runningHours === undefined ? undefined : runningHours * 3600;
   }
 
   /**
@@ -164,65 +173,51 @@ module.exports = class MyDevice extends Homey.Device {
   }
 
   /**
-   * onSettings is called when the user updates the device's settings.
+   * onSettings is called when the user updates the device's settings. Throwing blocks the
+   * save. The SDK refuses setSettings() until this has returned.
    */
-  async onSettings({ oldSettings, newSettings, changedKeys }) {
+  async onSettings({ newSettings, changedKeys }) {
     this.log('MyDevice settings were changed:', changedKeys);
-    this.settings = newSettings;
-    this.statusTopic = `${this.settings.topic}/status`;
-    this.commandTopic = `${this.settings.topic}/command`;
 
-    // Only restart the connection if actual connection settings changed
-    const connectionKeys = ['host', 'port', 'username', 'password', 'topic'];
-    const connectionChanged = changedKeys.some((key) => connectionKeys.includes(key));
-
-    if (connectionChanged) {
-      this.log('Connection settings changed, restarting connection...');
-      this.restartDevice(1000).catch((err) => this.error(err));
-    }
-
-    if (changedKeys.includes('mow_duration') && this.client && this.client.connected) {
+    const commands = [];
+    if (changedKeys.includes('mow_duration')) {
       this.assertFieldSupported('customMowDuration');
-      const seconds = newSettings.mow_duration * 60;
-      this.log(`Publishing new custom mow duration: ${seconds} seconds`);
-      this.client.publishAsync(`${this.settings.topic}/command`, `MOW_DURATION ${seconds}`)
-        .catch((err) => this.error('Failed to publish custom mow duration:', err));
+      commands.push(`MOW_DURATION ${Math.round(newSettings.mow_duration * 60)}`);
     }
-
-    if (changedKeys.includes('drive_past_wire') && this.client && this.client.connected) {
+    if (changedKeys.includes('drive_past_wire')) {
       this.assertFieldSupported('drivePastWire');
-      this.log(`Publishing new drive past wire distance: ${newSettings.drive_past_wire} mm`);
-      this.client.publishAsync(`${this.settings.topic}/command`, `DRIVE_PAST_WIRE ${newSettings.drive_past_wire}`)
-        .catch((err) => this.error('Failed to publish drive past wire:', err));
+      commands.push(`DRIVE_PAST_WIRE ${newSettings.drive_past_wire}`);
     }
-
-    if (changedKeys.includes('reversing_distance') && this.client && this.client.connected) {
+    if (changedKeys.includes('reversing_distance')) {
       this.assertFieldSupported('reversingDistance');
-      this.log(`Publishing new reversing distance: ${newSettings.reversing_distance} mm`);
-      this.client.publishAsync(`${this.settings.topic}/command`, `REVERSING_DISTANCE ${newSettings.reversing_distance}`)
-        .catch((err) => this.error('Failed to publish reversing distance:', err));
+      commands.push(`REVERSING_DISTANCE ${newSettings.reversing_distance}`);
     }
 
+    let tasks = null;
     if (changedKeys.some((key) => SCHEDULE_SETTING_KEYS.includes(key))) {
-      // Throwing here blocks the settings save and shows the message to the user.
       this.assertFieldSupported('ScheduleTasks');
-      let tasks;
       try {
         tasks = buildWeekTasksFromSettings(newSettings);
       } catch (err) {
-        throw new Error(`Invalid weekly schedule: ${err.message}`);
+        throw new Error(this.homey.__('errors.invalidTimeRange', { range: err.range }));
       }
-      this.writeWeekSchedule(tasks)
-        .catch((err) => this.error('Failed to publish weekly schedule:', err));
+    }
+
+    for (const command of commands) await this.sendCommand(command);
+    if (tasks) await this.sendWeekSchedule(tasks);
+
+    this.applySettings(newSettings);
+
+    if (changedKeys.some((key) => CONNECTION_SETTING_KEYS.includes(key))) {
+      this.log('Connection settings changed, restarting connection...');
+      this.retryDelayMs = RETRY_MIN_MS;
+      this.restartDevice(1000, true).catch((err) => this.error(err));
     }
   }
 
   /**
-   * Throws if the bridge has never sent the given status field, meaning it predates
-   * the feature that field represents. Writing to an unsupported feature would
-   * otherwise appear to succeed in Homey (settings saved, flow ran fine) while
-   * silently doing nothing on the real mower, with no way to ever detect or correct
-   * the mismatch (sendCommand() is fire-and-forget and the bridge never acks).
+   * Throws if the bridge has never sent the given status field: it is then too old for the
+   * command, and would ignore it without any answer.
    */
   assertFieldSupported(field) {
     if (!this.seenStatusFields.has(field)) {
@@ -231,9 +226,8 @@ module.exports = class MyDevice extends Homey.Device {
   }
 
   /**
-   * Filters single misreadings out of a mower counter. A jump (app offline for a long time)
-   * is accepted when the next live status confirms it. A retained status can't confirm: it
-   * may be the same reading again.
+   * Filters single misreadings out of a mower counter. A jump up or down is accepted when the
+   * next live status confirms it. A retained status can't confirm: it may be the same reading.
    */
   acceptCounter(field, value, plausible, maxStep, retained) {
     const suspect = this.suspectCounters[field];
@@ -258,9 +252,7 @@ module.exports = class MyDevice extends Homey.Device {
     if (version && this.settings.bridge_version !== version) {
       this.log(`Bridge version changed from ${this.settings.bridge_version} to ${version}`);
       this.setSetting('bridge_version', version);
-      // A bridge upgrade can drop status fields as well as add them (v1.8.0 stopped
-      // reporting frostSensorEnabled on mowers without a frost sensor), so relearn the
-      // supported fields from this bridge.
+      // A bridge upgrade can also drop status fields, so learn them again.
       this.seenStatusFields.clear();
       this.setStoreValue('seenStatusFields', [])
         .catch((err) => this.error('Failed to persist seenStatusFields:', err));
@@ -324,8 +316,6 @@ module.exports = class MyDevice extends Homey.Device {
     this.seenStatusFields.delete('frostSensorEnabled');
     this.setStoreValue('seenStatusFields', [...this.seenStatusFields])
       .catch((err) => this.error('Failed to persist seenStatusFields:', err));
-    // Removing a capability never disturbs the order of the others, so the list is
-    // already what getCorrectCapabilities() gives and the next migrate() is a no-op.
     this.setStoreValue('unsupportedCapabilities', [...unsupported, cap])
       .then(() => (this.hasCapability(cap) ? this.removeCapability(cap) : null))
       .catch((err) => this.error(err));
@@ -336,10 +326,7 @@ module.exports = class MyDevice extends Homey.Device {
    */
   onDeleted() {
     this.log('MyDevice has been deleted');
-    if (this.client) {
-      this.client.endAsync()
-        .catch((err) => this.error('Error ending MQTT client on delete:', err));
-    }
+    this.stop().catch((err) => this.error(err));
   }
 
   /**
@@ -347,48 +334,51 @@ module.exports = class MyDevice extends Homey.Device {
    */
   async onUninit() {
     this.log('MyDevice has been uninitialized');
-    if (this.client) {
-      try {
-        await this.client.endAsync();
-      } catch (err) {
-        this.error('Error ending MQTT client on uninit:', err);
-      }
-    }
+    await this.stop();
+  }
+
+  async stop() {
+    this.stopped = true;
+    this.homey.clearTimeout(this.restartTimer);
+    this.homey.clearTimeout(this.collisionTimer);
+    await this.endClient();
+  }
+
+  async endClient() {
+    const { client } = this;
+    if (!client) return;
+    this.client = null;
+    await client.endAsync().catch((err) => this.error('Error ending MQTT client:', err));
   }
 
   /**
-   * Restarts the connection with a delay
+   * Restarts the connection with a delay. With force it replaces a restart that is already
+   * waiting or connecting.
    */
-  async restartDevice(delay = 5000) {
-    if (this.restarting) return;
+  async restartDevice(delay = 5000, force = false) {
+    if (this.stopped || (this.restarting && !force)) return;
     this.restarting = true;
+    this.restartRun = (this.restartRun || 0) + 1;
+    const run = this.restartRun;
+    this.homey.clearTimeout(this.restartTimer);
 
+    await this.endClient();
+    if (this.isObsolete(run)) return;
     this.updateAvailability();
 
-    if (this.client) {
-      try {
-        await this.client.endAsync();
-      } catch (err) {
-        this.error('Error ending client on restart:', err);
-      }
-      this.client = null;
-    }
-
     this.log(`Device will restart connection in ${delay / 1000} seconds`);
-    await sleep(delay);
-    this.onInit().catch((error) => this.error('Error in onInit during restart:', error));
+    this.restartTimer = this.homey.setTimeout(() => {
+      this.onInit().catch((error) => this.error('Error in onInit during restart:', error));
+    }, delay);
   }
 
   /**
    * Connects to the MQTT broker and sets up event handlers
    */
-  async connectMQTT() {
+  async connectMQTT(run) {
     try {
       if (!this.settings.host) throw new Error('No MQTT server configured');
-      if (this.client) {
-        await this.client.endAsync();
-        this.client = null;
-      }
+      await this.endClient();
 
       const handleMessage = async (topic, message, packet) => {
         try {
@@ -418,11 +408,6 @@ module.exports = class MyDevice extends Homey.Device {
           this.log('Received status update:', payloadStr);
           const data = JSON.parse(payloadStr);
 
-          // Track which version-gated status fields this bridge actually sends, so
-          // assertFieldSupported() can tell a genuinely unsupported command apart from
-          // one that would work fine. Fields present since the very first bridge version
-          // (Battery, State, Activity, ...) aren't tracked — there's nothing to gain by
-          // guarding commands that have always worked.
           FEATURE_STATUS_FIELDS.forEach((field) => {
             if (data[field] !== undefined && !this.seenStatusFields.has(field)) {
               this.seenStatusFields.add(field);
@@ -434,23 +419,20 @@ module.exports = class MyDevice extends Homey.Device {
           this.updateFrostSupport(data, retained);
           this.checkOldBridge(data);
 
-          // Update customMowDuration if present in status JSON
-          if (data.customMowDuration !== undefined) {
-            const durationSeconds = parseInt(data.customMowDuration, 10);
-            if (!Number.isNaN(durationSeconds)) {
-              const durationMinutes = Math.round(durationSeconds / 60);
-              if (this.settings.mow_duration !== durationMinutes) {
-                this.setSetting('mow_duration', durationMinutes);
-              }
+          // The bridge forgets the mow duration on a restart, so the Homey setting leads.
+          if (data.customMowDuration !== undefined && !retained) {
+            const bridgeSeconds = parseInt(data.customMowDuration, 10);
+            const wantedSeconds = Math.round(Number(this.settings.mow_duration) * 60);
+            if (!Number.isNaN(bridgeSeconds) && wantedSeconds > 0 && bridgeSeconds !== wantedSeconds) {
+              this.sendCommand(`MOW_DURATION ${wantedSeconds}`)
+                .catch((err) => this.error('Failed to resend mow duration:', err));
             }
           }
 
-          // Update measure_battery and alarm_battery (low battery alarm below 15%)
           if (data.Battery !== undefined) {
             const batteryVal = Number(data.Battery);
             if (!Number.isNaN(batteryVal)) {
               this.setCapabilityValue('measure_battery', batteryVal).catch((err) => this.error(err));
-              this.setCapabilityValue('alarm_battery', batteryVal < 15).catch((err) => this.error(err));
             }
           }
 
@@ -473,32 +455,14 @@ module.exports = class MyDevice extends Homey.Device {
           // Update alarm_safety (boolean)
           this.setCapabilityValue('alarm_safety', safetyStop).catch((err) => this.error(err));
 
-          // Determine if an active error is present
-          const hasError = !!(data.LastError && data.LastError !== 'UNKNOWN' && data.LastError !== 'NO_ERROR' && data.LastError !== 'NONE');
+          const hasError = isRealError(data.LastError);
 
-          // Update mower_state (picker: "mowing", "docked", "paused", "error").
-          // Mapped from Activity, the only field that says what the mower is actually
-          // doing; State only decides error/safety above. There is deliberately no
-          // State === 'IN_OPERATION' catch-all any more: it reported "mowing" for every
-          // activity not listed here, so a forced mow that is still topping up its
-          // battery in the dock (State IN_OPERATION, Activity CHARGING) showed as
-          // "Mowing" while the mower sat motionless. Anything not explicitly mowing or
-          // docked (NONE, STOPPED_IN_GARDEN, PAUSED, an activity a future firmware adds)
-          // falls back to 'paused' rather than claiming the mower is cutting grass.
-          //
-          // A pending mow reports 'paused', not 'docked', even though the mower is
-          // physically in the dock. Two reasons, and the second is the important one:
-          //  - 'docked' is indistinguishable from ordinary idle charging, while a queued
-          //    job that has not started is much closer to "paused" than to "parked".
-          //  - the picker is also the control. PARK (= SetOverrideParkUntilNextStart on
-          //    the bridge) is what actually cancels a forced mow, and it is only reachable
-          //    by selecting 'docked' — which the user cannot do while 'docked' is already
-          //    the current value. Reporting 'paused' keeps that abort available.
-          // Ordinary charging with nothing queued still reports 'docked', and on a bridge
-          // older than v1.6.0 mowPending is always false, so nothing changes there.
+          // Mapped from Activity: State IN_OPERATION also covers charging in the dock.
+          // A pending mow shows as paused, not docked, so the user can still pick docked in
+          // the picker to cancel it. Unknown activities also show as paused.
           const mowPending = data.MowPending === true;
           let mowerState = 'paused';
-          if (safetyStop || hasError) {
+          if (safetyStop || hasError || ERROR_STATES.includes(currentStateText)) {
             mowerState = 'error';
           } else if (currentActivity === 'MOWING' || currentActivity === 'GOING_OUT') {
             mowerState = 'mowing';
@@ -509,9 +473,9 @@ module.exports = class MyDevice extends Homey.Device {
           }
           this.setCapabilityValue('mower_state', mowerState).catch((err) => this.error(err));
 
-          // Fire mower_state_changed trigger if value actually changed
-          if (mowerState !== this._lastMowerState) {
-            this._lastMowerState = mowerState;
+          const previousState = this._lastMowerState;
+          this._lastMowerState = mowerState;
+          if (previousState && mowerState !== previousState) {
             this.driver.homey.flow.getDeviceTriggerCard('mower_state_changed')
               .trigger(this, {}, { state: mowerState })
               .catch((err) => this.error('mower_state_changed trigger error:', err));
@@ -522,15 +486,8 @@ module.exports = class MyDevice extends Homey.Device {
 
           // Update mower_activity (custom text capability)
           if (data.Activity !== undefined) {
+            // Homey itself fires mower_activity_changed: never trigger() it.
             this.setCapabilityValue('mower_activity', data.Activity).catch((err) => this.error(err));
-
-            // Fire mower_activity_changed trigger if value actually changed
-            if (data.Activity !== this._lastActivity) {
-              this._lastActivity = data.Activity;
-              this.driver.homey.flow.getDeviceTriggerCard('mower_activity_changed')
-                .trigger(this, { activity: data.Activity }, {})
-                .catch((err) => this.error('mower_activity_changed trigger error:', err));
-            }
           }
 
           // Update mower_state_text (custom text capability)
@@ -538,14 +495,8 @@ module.exports = class MyDevice extends Homey.Device {
             this.setCapabilityValue('mower_state_text', data.State).catch((err) => this.error(err));
           }
 
-          // Update next_start_schedule (formatted string in Homey local timezone, e.g. "Jul 07 15:00").
-          // Three distinct cases, deliberately kept apart:
-          //  - no next start at all: bridge >= v1.6.0 sends null, older bridges sent the
-          //    1970 sentinel (the mower reports 0 while an override runs). Clear it, or a
-          //    stale time keeps sitting on screen claiming a start that will never come.
-          //  - a real, still-future start: show it.
-          //  - a real start that has just passed: leave the current value alone, the mower
-          //    simply hasn't refreshed it yet and the old time is still the best guess.
+          // No next start (null, or 1970 from bridges before v1.6.0) clears the value. A start
+          // that has just passed keeps the old value until the mower refreshes it.
           if (data.NextStartSchedule !== undefined) {
             try {
               const rawDate = data.NextStartSchedule === null ? null : new Date(data.NextStartSchedule);
@@ -562,18 +513,14 @@ module.exports = class MyDevice extends Homey.Device {
             }
           }
 
-          // Update mower_mow_pending: a forced mow the mower accepted but has not acted
-          // on yet, because it is finishing its charge in the dock first. MowPending is
-          // absent on bridges older than v1.6.0 — leave the capability and the pending
-          // state untouched there, so nothing changes versus the previous release.
+          // A forced mow that waits for the charge to finish. Absent before bridge v1.6.0.
           if (data.MowPending !== undefined) {
             let startsAt = data.MowStartsAt ? new Date(data.MowStartsAt) : null;
             if (startsAt !== null && Number.isNaN(startsAt.getTime())) startsAt = null;
 
             let pendingText = null;
             if (mowPending) {
-              // Not every mower reports a charging estimate, so MowStartsAt can legitimately
-              // be null while a mow is genuinely pending.
+              // Not every mower reports a charging estimate, so MowStartsAt can be null.
               pendingText = startsAt
                 ? await this.formatLocalTime(startsAt)
                 : this.homey.__('device.mowPendingCharging');
@@ -588,12 +535,8 @@ module.exports = class MyDevice extends Homey.Device {
             }
           }
 
-          // Update mower_remaining_charge_time (minutes). The bridge only sends
-          // remainingChargingTime while charging, and only for mowers that report a usable
-          // estimate; MowPending tells the two "no value" reasons apart — absent means an
-          // old bridge (leave the capability alone), present means a v1.6.0+ bridge with
-          // nothing to report right now (null, so the tile shows no value at all rather
-          // than a misleading 0 minutes).
+          // Only sent while charging. Without it: clear the value, but leave it alone on a
+          // bridge before v1.6.0 (no MowPending).
           if (data.remainingChargingTime !== undefined) {
             const chargeSecs = Number(data.remainingChargingTime);
             if (!Number.isNaN(chargeSecs)) {
@@ -616,12 +559,12 @@ module.exports = class MyDevice extends Homey.Device {
           if (data.numberOfCollisions !== undefined) {
             const collisions = Number(data.numberOfCollisions);
             if (!Number.isNaN(collisions)) {
-              const plausible = this.lastCollisions === undefined || collisions <= this.lastCollisions + 100;
-              if (this.acceptCounter('numberOfCollisions', collisions, plausible, 100, retained)) {
+              const plausible = isPlausibleCounter(collisions, this.lastCollisions, MAX_STEP_COLLISIONS);
+              if (this.acceptCounter('numberOfCollisions', collisions, plausible, MAX_STEP_COLLISIONS, retained)) {
                 // A confirmed jump happened while offline, so it is no collision right now.
                 if (plausible && this.lastCollisions !== undefined && collisions > this.lastCollisions) {
                   this.log(`Collision count increased from ${this.lastCollisions} to ${collisions}. Triggering collision alarm.`);
-                  this.triggerCollisionAlarm().catch((err) => this.error(err));
+                  this.triggerCollisionAlarm();
                 }
                 this.lastCollisions = collisions;
                 this.setCapabilityValue('mower_collisions', collisions).catch((err) => this.error(err));
@@ -635,8 +578,10 @@ module.exports = class MyDevice extends Homey.Device {
           if (data.totalRunningTime !== undefined) {
             const runningSeconds = Number(data.totalRunningTime);
             if (!Number.isNaN(runningSeconds)) {
-              const plausible = this.lastRunningTimeSeconds === undefined || runningSeconds <= this.lastRunningTimeSeconds + 604800;
-              if (this.acceptCounter('totalRunningTime', runningSeconds, plausible, 604800, retained)) {
+              const plausible = isPlausibleCounter(
+                runningSeconds, this.lastRunningTimeSeconds, MAX_STEP_RUNNING_SECONDS, RUNNING_ROUNDING_SECONDS,
+              );
+              if (this.acceptCounter('totalRunningTime', runningSeconds, plausible, MAX_STEP_RUNNING_SECONDS, retained)) {
                 const runningHrs = Math.round((runningSeconds / 3600) * 10) / 10;
                 this.setCapabilityValue('mower_running_time', runningHrs).catch((err) => this.error(err));
                 this.lastRunningTimeSeconds = runningSeconds;
@@ -659,22 +604,21 @@ module.exports = class MyDevice extends Homey.Device {
           if (data.LastError !== undefined) {
             this.setCapabilityValue('mower_error', data.LastError).catch((err) => this.error(err));
 
-            // Fire mower_error_occurred trigger if a real error occurred
-            if (data.LastError !== 'UNKNOWN' && data.LastError !== this._lastError) {
-              this._lastError = data.LastError;
+            const previousError = this._lastError;
+            this._lastError = data.LastError;
+            if (isRealError(data.LastError) && data.LastError !== previousError) {
               this.driver.homey.flow.getDeviceTriggerCard('mower_error_occurred')
                 .trigger(this, { error: data.LastError }, {})
                 .catch((err) => this.error('mower_error_occurred trigger error:', err));
             }
-            if (data.LastError === 'UNKNOWN') this._lastError = 'UNKNOWN';
           }
 
           // Update mower_charging_cycles (integer number)
           if (data.numberOfChargingCycles !== undefined) {
             const cycles = Number(data.numberOfChargingCycles);
             if (!Number.isNaN(cycles)) {
-              const plausible = this.lastChargingCycles === undefined || cycles <= this.lastChargingCycles + 20;
-              if (this.acceptCounter('numberOfChargingCycles', cycles, plausible, 20, retained)) {
+              const plausible = isPlausibleCounter(cycles, this.lastChargingCycles, MAX_STEP_CYCLES);
+              if (this.acceptCounter('numberOfChargingCycles', cycles, plausible, MAX_STEP_CYCLES, retained)) {
                 this.setCapabilityValue('mower_charging_cycles', cycles).catch((err) => this.error(err));
                 this.lastChargingCycles = cycles;
               } else {
@@ -693,7 +637,10 @@ module.exports = class MyDevice extends Homey.Device {
 
           // Update new custom/standard sensors
           if (data.collision !== undefined) {
-            this.setCapabilityValue('alarm_collision', !!data.collision).catch((err) => this.error(err));
+            this.collisionSensor = !!data.collision;
+            if (this.collisionSensor || !this.collisionTimer) {
+              this.setCapabilityValue('alarm_collision', this.collisionSensor).catch((err) => this.error(err));
+            }
           }
           if (data.lift !== undefined) {
             this.setCapabilityValue('alarm_lift', !!data.lift).catch((err) => this.error(err));
@@ -754,11 +701,8 @@ module.exports = class MyDevice extends Homey.Device {
           if (data.SerialNumber && this.settings.serialNumber !== String(data.SerialNumber)) {
             this.setSetting('serialNumber', String(data.SerialNumber));
           }
-          // Sync the schedule_<weekday> settings fields from the fetched ScheduleTasks,
-          // unless a Homey-initiated write is still pending confirmation (avoids a stale
-          // fetch, in flight before the write, clobbering what was just saved). If the
-          // pending write hasn't been confirmed within SCHEDULE_WRITE_GRACE_MS, assume it
-          // was overtaken (e.g. changed from the official app) and trust the fetch again.
+          // A status fetched before a schedule write must not undo it: wait until the write is
+          // confirmed, or SCHEDULE_WRITE_GRACE_MS has passed (changed in the official app).
           if (Array.isArray(data.ScheduleTasks)) {
             const pending = this._pendingScheduleWrite;
             const incomingKey = normalizeTasks(data.ScheduleTasks);
@@ -767,15 +711,8 @@ module.exports = class MyDevice extends Homey.Device {
 
             if (!pending || isPendingConfirmed || isPendingExpired) {
               if (pending) this._pendingScheduleWrite = null;
-              const fields = scheduleTasksToWeekFields(data.ScheduleTasks);
-              const changed = {};
-              Object.keys(fields).forEach((key) => {
-                if (this.settings[key] !== fields[key]) changed[key] = fields[key];
-              });
-              if (Object.keys(changed).length) {
-                Object.assign(this.settings, changed);
-                this.setSettings(changed).catch((err) => this.error('Failed to sync schedule settings from device:', err));
-              }
+              this.saveSettings(scheduleTasksToWeekFields(data.ScheduleTasks))
+                .catch((err) => this.error('Failed to sync schedule settings from device:', err));
             }
           }
           if (data.SoftwarePlatform && this.settings.software_platform !== String(data.SoftwarePlatform)) {
@@ -815,24 +752,23 @@ module.exports = class MyDevice extends Homey.Device {
         }
       };
 
-      const subscribeTopics = async () => {
+      const subscribeTopics = async (client) => {
         try {
-          // Bridge first: a changed bridge version resets seenStatusFields, which has to
-          // happen before the retained status arrives and fills it again.
+          // Bridge first: a new version resets seenStatusFields, which the status then fills.
           const bridgeTopic = `${this.settings.topic}/bridge`;
           this.log(`Subscribing to ${bridgeTopic}`);
-          await this.client.subscribeAsync(bridgeTopic);
+          await client.subscribeAsync(bridgeTopic);
 
           this.log(`Subscribing to ${this.statusTopic}`);
-          await this.client.subscribeAsync(this.statusTopic);
+          await client.subscribeAsync(this.statusTopic);
 
           const availabilityTopic = `${this.settings.topic}/availability`;
           this.log(`Subscribing to ${availabilityTopic}`);
-          await this.client.subscribeAsync(availabilityTopic);
+          await client.subscribeAsync(availabilityTopic);
 
           const mowerTopic = `${this.settings.topic}/mower`;
           this.log(`Subscribing to ${mowerTopic}`);
-          await this.client.subscribeAsync(mowerTopic);
+          await client.subscribeAsync(mowerTopic);
 
           this.log('MQTT subscriptions successful');
         } catch (error) {
@@ -841,20 +777,19 @@ module.exports = class MyDevice extends Homey.Device {
       };
 
       this.log('Connecting to MQTT broker:', this.settings.host);
-      this.client = await this.driver.connectMQTT(this.settings);
+      const client = await this.driver.connectMQTT(this.settings);
+      if (this.isObsolete(run)) {
+        await client.endAsync();
+        throw new Error('Connection replaced by a newer one');
+      }
+      this.client = client;
 
-      this.client
+      client
         .on('error', (error) => {
           this.error('MQTT Client Error:', error);
           this.updateAvailability();
-          // Socket-level errors are normal around a bridge/broker reboot: ECONNRESET on
-          // the way down, then ECONNREFUSED or EHOSTUNREACH on every attempt while the
-          // host boots. A keepalive timeout arrives here too. None of them are fatal —
-          // mqtt.js keeps retrying by itself every reconnectPeriod and re-subscribes on
-          // 'connect'. Ending the client here replaced that with a manual rebuild that
-          // had to succeed on its first try against a host that was usually still down.
-          // Only rebuild when the client has really ended and can never come back.
-          if (!this.client || this.client.disconnected) {
+          // mqtt.js reconnects by itself after socket errors. Only rebuild an ended client.
+          if (this.client === client && client.disconnected) {
             this.restartDevice().catch((err) => this.error(err));
           }
         })
@@ -870,12 +805,12 @@ module.exports = class MyDevice extends Homey.Device {
         .on('connect', () => {
           this.log('MQTT connection established / restored');
           this.updateAvailability();
-          subscribeTopics().catch((err) => this.error('Error subscribing to topics:', err));
+          subscribeTopics(client).catch((err) => this.error('Error subscribing to topics:', err));
         })
         .on('message', handleMessage);
 
-      if (this.client.connected) {
-        await subscribeTopics();
+      if (client.connected) {
+        await subscribeTopics(client);
       }
     } catch (error) {
       this.error('MQTT connection setup failed:', error);
@@ -887,10 +822,7 @@ module.exports = class MyDevice extends Homey.Device {
    * Register listeners for capabilities
    */
   registerListeners() {
-    // onInit() runs again on every reconnect, but the capability listeners registered on
-    // the first run are still attached to this same device instance. Registering them
-    // twice is at best pointless and at worst throws, which would abort the rest of the
-    // re-init.
+    // onInit() runs again on every restart, on the same device instance.
     if (this.listenersRegistered) return;
     this.listenersRegistered = true;
     this.log('Registering capability listeners');
@@ -898,11 +830,7 @@ module.exports = class MyDevice extends Homey.Device {
     this.registerCapabilityListener('mower_state', async (value) => {
       this.log('mower_state set to:', value);
       if (value === 'mowing') {
-        // A forced mow is already queued and the mower is finishing its charge first.
-        // Sending MOW again does nothing observable, so say so (Homey shows this as a
-        // toast) instead of letting the user assume the second press had an effect.
-        // Only guards when the bridge actually reports MowPending — on an older bridge
-        // it stays undefined and the command goes through exactly as before.
+        // A second MOW does nothing while a mow waits for the charge to finish.
         if (this._mowPending === true) {
           throw new Error(this.homey.__('device.mowAlreadyPending'));
         }
@@ -911,6 +839,8 @@ module.exports = class MyDevice extends Homey.Device {
         await this.sendCommand('PARK');
       } else if (value === 'paused') {
         await this.sendCommand('PAUSE');
+      } else {
+        throw new Error(this.homey.__('errors.stateNotSelectable'));
       }
     });
 
@@ -958,32 +888,22 @@ module.exports = class MyDevice extends Homey.Device {
    */
   async sendCommand(command) {
     if (!this.client || !this.client.connected) {
-      throw new Error('MQTT broker is not connected');
+      throw new Error(this.homey.__('errors.brokerNotConnected'));
     }
+    // Commands are not retained: an offline bridge never gets them.
+    if (this.bridgeOnline === false) throw new Error(this.homey.__('device.bridgeOffline'));
 
     this.log(`Sending command: ${command} to ${this.commandTopic}`);
     await this.client.publishAsync(this.commandTopic, command);
   }
 
   /**
-   * Sets the override mow duration (minutes), updates the setting,
-   * and publishes the new value to MQTT so the Python bridge picks it up.
+   * Sets the duration (minutes) of a manual mow.
    */
   async setMowDuration(minutes) {
     this.assertFieldSupported('customMowDuration');
-    const seconds = minutes * 60;
-    this.log(`setMowDuration: ${minutes} min (${seconds}s)`);
-
-    // Persist in device settings
+    await this.sendCommand(`MOW_DURATION ${minutes * 60}`);
     this.setSetting('mow_duration', minutes);
-
-    // Publish to MQTT so the bridge updates immediately
-    if (this.client && this.client.connected) {
-      await this.client.publishAsync(
-        `${this.settings.topic}/command`,
-        `MOW_DURATION ${seconds}`,
-      );
-    }
   }
 
   /**
@@ -1030,27 +950,24 @@ module.exports = class MyDevice extends Homey.Device {
   }
 
   /**
-   * Triggers the collision alarm, and schedules a reset after 10 seconds
+   * Keeps the collision alarm on for a while after the collision counter went up.
    */
-  async triggerCollisionAlarm() {
-    await this.setCapabilityValue('alarm_collision', true);
-    this.collisionAlarmId = (this.collisionAlarmId || 0) + 1;
-    const currentId = this.collisionAlarmId;
-
-    await sleep(10000); // 10 seconds auto-reset
-
-    if (this.collisionAlarmId === currentId) {
-      this.log('Resetting collision alarm to false');
-      await this.setCapabilityValue('alarm_collision', false);
-    }
+  triggerCollisionAlarm() {
+    this.setCapabilityValue('alarm_collision', true).catch((err) => this.error(err));
+    this.homey.clearTimeout(this.collisionTimer);
+    this.collisionTimer = this.homey.setTimeout(() => {
+      this.collisionTimer = null;
+      this.setCapabilityValue('alarm_collision', !!this.collisionSensor).catch((err) => this.error(err));
+    }, COLLISION_ALARM_MS);
   }
 
   /**
    * Evaluates and updates device availability in Homey based on the MQTT bridge & mower states.
    */
   updateAvailability() {
+    if (this.stopped) return;
     if (!this.client || !this.client.connected) {
-      this.setUnavailable(this.homey.__('device.connectionError') || 'MQTT connection lost, reconnecting...').catch((err) => this.error(err));
+      this.setUnavailable(this.homey.__('device.connectionError')).catch((err) => this.error(err));
       this.setCapabilityValue('alarm_connectivity', true).catch((err) => this.error(err));
       return;
     }
@@ -1061,13 +978,13 @@ module.exports = class MyDevice extends Homey.Device {
     }
 
     if (this.bridgeOnline === false) {
-      this.setUnavailable('Bridge is offline').catch((err) => this.error(err));
+      this.setUnavailable(this.homey.__('device.bridgeOffline')).catch((err) => this.error(err));
       this.setCapabilityValue('alarm_connectivity', true).catch((err) => this.error(err));
       return;
     }
 
     if (this.mowerOnline === false) {
-      this.setUnavailable('Mower is disconnected').catch((err) => this.error(err));
+      this.setUnavailable(this.homey.__('device.mowerOffline')).catch((err) => this.error(err));
       this.setCapabilityValue('alarm_connectivity', true).catch((err) => this.error(err));
       return;
     }
@@ -1078,101 +995,94 @@ module.exports = class MyDevice extends Homey.Device {
   }
 
   /**
-   * Helper to update a device setting
+   * Saves the settings that differ from the current ones. Restores the local copy when the
+   * save fails, so the next status tries again.
    */
-  setSetting(key, value) {
-    if (this.settings && this.settings[key] !== value) {
-      this.settings[key] = value;
-      this.log(`Updating setting ${key} to:`, value);
-      this.setSettings({ [key]: value })
-        .catch((err) => this.error(`Failed to update setting ${key}:`, err));
+  async saveSettings(settings) {
+    const changed = {};
+    const previous = {};
+    Object.keys(settings).forEach((key) => {
+      if (this.settings[key] === settings[key]) return;
+      changed[key] = settings[key];
+      previous[key] = this.settings[key];
+    });
+    if (!Object.keys(changed).length) return;
+
+    this.log('Updating settings:', changed);
+    Object.assign(this.settings, changed);
+    try {
+      await this.setSettings(changed);
+    } catch (err) {
+      Object.keys(changed).forEach((key) => {
+        if (this.settings[key] === changed[key]) this.settings[key] = previous[key];
+      });
+      throw err;
     }
+  }
+
+  setSetting(key, value) {
+    this.saveSettings({ [key]: value })
+      .catch((err) => this.error(`Failed to update setting ${key}:`, err));
   }
 
   async setSensorControlSensitivity(sensitivity) {
     this.assertFieldSupported('sensorControlSensitivity');
-    this.log(`setSensorControlSensitivity: ${sensitivity}`);
-    if (this.client && this.client.connected) {
-      await this.client.publishAsync(
-        `${this.settings.topic}/command`,
-        `SENSOR_CONTROL_SENSITIVITY ${sensitivity}`,
-      );
-    }
+    await this.sendCommand(`SENSOR_CONTROL_SENSITIVITY ${sensitivity}`);
   }
 
   async setDrivePastWire(distance) {
     this.assertFieldSupported('drivePastWire');
-    this.log(`setDrivePastWire: ${distance} mm`);
-    await this.setSetting('drive_past_wire', distance);
-    if (this.client && this.client.connected) {
-      await this.client.publishAsync(
-        `${this.settings.topic}/command`,
-        `DRIVE_PAST_WIRE ${distance}`,
-      );
+    await this.sendCommand(`DRIVE_PAST_WIRE ${distance}`);
+    this.setSetting('drive_past_wire', distance);
+  }
+
+  /**
+   * Sends a full weekly schedule: an array of { days, start, duration_minutes }.
+   */
+  async sendWeekSchedule(tasks) {
+    const previous = this._pendingScheduleWrite;
+    this._pendingScheduleWrite = { key: normalizeTasks(tasks), since: Date.now() };
+    try {
+      await this.sendCommand(tasks.length ? `SET_SCHEDULE ${JSON.stringify(tasks)}` : 'CLEAR_SCHEDULE');
+    } catch (err) {
+      this._pendingScheduleWrite = previous;
+      throw err;
     }
   }
 
   /**
-   * Writes a full weekly schedule (array of {days, start, duration_minutes} tasks)
-   * to the mower: arms the pending-write guard (so a stale fetched status doesn't
-   * clobber this write before the bridge's confirmation arrives, see the
-   * ScheduleTasks handling in connectMQTT()), optimistically reflects the result
-   * in the schedule_<weekday> settings fields, then publishes SET_SCHEDULE (or
-   * CLEAR_SCHEDULE when the task list is empty).
-   */
-  async writeWeekSchedule(tasks) {
-    this._pendingScheduleWrite = { key: normalizeTasks(tasks), since: Date.now() };
-    const fields = scheduleTasksToWeekFields(tasks);
-    Object.assign(this.settings, fields);
-    this.setSettings(fields).catch((err) => this.error('Failed to optimistically update schedule settings:', err));
-
-    const payload = tasks.length ? `SET_SCHEDULE ${JSON.stringify(tasks)}` : 'CLEAR_SCHEDULE';
-    await this.sendCommand(payload);
-  }
-
-  /**
-   * Flow action handler for set_week_schedule: applies a single time range to the
-   * selected days, overwriting the entire weekly schedule (see the flow card hint).
+   * Flow action: one time range on the selected days, replacing the whole weekly schedule.
    */
   async setWeekScheduleFromFlow(days, fromRaw, toRaw) {
     this.assertFieldSupported('ScheduleTasks');
     if (!Array.isArray(days) || !days.length) {
-      throw new Error('Select at least one day');
+      throw new Error(this.homey.__('errors.noDaySelected'));
     }
     const start = parseTimeToMinutes(fromRaw);
-    const end = parseTimeToMinutes(toRaw);
-    if (start === null) throw new Error(`Invalid "from" time: "${fromRaw}". Use 24h HH:MM, e.g. 09:00`);
-    if (end === null) throw new Error(`Invalid "to" time: "${toRaw}". Use 24h HH:MM, e.g. 11:00`);
-    if (end <= start) throw new Error('"to" time must be after "from" time');
+    const end = parseTimeToMinutes(toRaw, true);
+    if (start === null || end === null || end <= start) {
+      throw new Error(this.homey.__('errors.invalidTimeRange', { range: `${fromRaw}-${toRaw}` }));
+    }
 
-    const task = {
+    const tasks = [{
       days: [...days],
       start: minutesToHHMM(start),
       duration_minutes: end - start,
-    };
-    await this.writeWeekSchedule([task]);
+    }];
+    await this.sendWeekSchedule(tasks);
+    await this.saveSettings(scheduleTasksToWeekFields(tasks))
+      .catch((err) => this.error('Failed to update schedule settings:', err));
   }
 
   /**
-   * Formats a Date as "Mon DD HH:MM" in the Homey local timezone, rounded to the
-   * nearest minute (e.g. 12:59:41 UTC -> "Jul 07 13:00"). Shared by
-   * next_start_schedule, mower_mow_pending and the mow_deferred flow tokens so every
-   * time the app shows reads identically.
+   * Formats a Date as "Mon DD HH:MM" in Homey's timezone, rounded to the nearest minute.
    */
   async formatLocalTime(date) {
     const rounded = new Date(Math.round(date.getTime() / 60000) * 60000);
-
-    let timeZone = this.timezone;
-    if (!timeZone && this.homey.clock && typeof this.homey.clock.getTimezone === 'function') {
-      try {
-        timeZone = await this.homey.clock.getTimezone();
-      } catch {
-        timeZone = 'UTC';
-      }
-    }
+    const timeZone = await this.homey.clock.getTimezone();
 
     const parts = new Intl.DateTimeFormat('en-US', {
-      timeZone: timeZone || 'UTC',
+      timeZone,
       month: 'short',
       day: '2-digit',
       hour: '2-digit',
@@ -1189,13 +1099,8 @@ module.exports = class MyDevice extends Homey.Device {
   }
 
   /**
-   * Fires the mow_deferred trigger for a forced mow that is queued behind a charge.
-   * The override window starts the moment the command is sent, not when the mower
-   * leaves the dock, so the wait is taken straight out of the requested mowing time:
-   * a one-hour override issued at 17:40 that only starts mowing at 18:31 still ends at
-   * 18:40, leaving 9 minutes of actual cutting. Both halves are exposed as tokens so a
-   * flow can react (notify, or extend the duration) instead of the user finding out
-   * afterwards.
+   * Fires mow_deferred for a forced mow that waits for the charge to finish. The override
+   * window starts at the command, so the wait is taken off the requested mowing time.
    */
   async triggerMowDeferred(data, pendingText, startsAt) {
     const tokens = {
@@ -1213,8 +1118,7 @@ module.exports = class MyDevice extends Homey.Device {
 
     if (overrideEnd) tokens.override_ends_at = await this.formatLocalTime(overrideEnd);
 
-    // Without a charging estimate the delay is unknown, so report the whole remaining
-    // override window as mowing time rather than inventing a start moment.
+    // Without a charging estimate, report the whole remaining override window.
     const mowingFrom = startsAt ? startsAt.getTime() : Date.now();
     if (startsAt) tokens.delay_minutes = Math.max(0, Math.round((startsAt.getTime() - Date.now()) / 60000));
     if (overrideEnd) tokens.mow_minutes_left = Math.max(0, Math.round((overrideEnd.getTime() - mowingFrom) / 60000));
@@ -1223,25 +1127,6 @@ module.exports = class MyDevice extends Homey.Device {
       + `${tokens.delay_minutes} min charging first, ${tokens.mow_minutes_left} min mowing left`);
 
     await this.driver.homey.flow.getDeviceTriggerCard('mow_deferred').trigger(this, tokens, {});
-  }
-
-  /**
-   * Asynchronously fetches and caches the Homey configured timezone
-   */
-  async initTimezone() {
-    try {
-      if (this.homey.clock && typeof this.homey.clock.getTimezone === 'function') {
-        this.timezone = await this.homey.clock.getTimezone();
-        this.log(`Device retrieved Homey timezone: ${this.timezone}`);
-        this.homey.clock.on('timezoneChange', (tz) => {
-          this.log(`Homey timezone updated to: ${tz}`);
-          this.timezone = tz;
-        });
-      }
-    } catch (err) {
-      this.error('Failed to initialize Homey timezone:', err);
-      this.timezone = 'UTC';
-    }
   }
 
 };

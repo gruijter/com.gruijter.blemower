@@ -8,7 +8,8 @@
     "password": "Wachtwoord",
     "topic": "Base Topic",
     "incomplete": "Host en Base Topic moeten ingevuld worden!",
-    "connect": "VERBINDEN"
+    "connect": "VERBINDEN",
+    "optional": "Optioneel"
   },
   "device": {
     "connectionError": "MQTT verbinding verloren, opnieuw verbinden...",
@@ -17,6 +18,17 @@
     "mowAlreadyPending": "Maaien staat al in de wacht. De maaier laadt eerst op.",
     "bridgeUpdateAvailable": "BLE Mower MQTT heeft een nieuwe bridgeversie beschikbaar: __version__. Update je bridge",
     "bridgeUpdateRequired": "BLE Mower MQTT heeft een nieuwe bridgeversie beschikbaar. Update je bridge",
-    "migrating": "Apparaat wordt gemigreerd. Even geduld!"
+    "migrating": "Apparaat wordt gemigreerd. Even geduld!",
+    "bridgeOffline": "De bridge is offline.",
+    "mowerOffline": "De maaier is niet verbonden."
+  },
+  "errors": {
+    "brokerNotConnected": "Geen verbinding met de MQTT broker.",
+    "invalidTimeRange": "Ongeldig tijdvak: __range__. Voorbeeld: 10:00-11:00.",
+    "noDaySelected": "Kies minstens één dag.",
+    "invalidDuration": "De duur moet 1 tot 480 minuten zijn.",
+    "stateNotSelectable": "Deze status kun je niet kiezen.",
+    "noMowersFound": "Geen maaiers gevonden. Draait de bridge?",
+    "pairingFailed": "Maaier toevoegen mislukt: __error__"
   }
 }

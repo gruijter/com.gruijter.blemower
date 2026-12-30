@@ -49,8 +49,7 @@
     "alarm_upside_down",
     "alarm_safety",
     "alarm_stuck",
-    "alarm_connectivity",
-    "alarm_battery"
+    "alarm_connectivity"
   ],
   "capabilitiesOptions": {
     "measure_temperature.battery": {
@@ -574,19 +573,19 @@
             "ar": "الاثنين"
           },
           "hint": {
-            "en": "Time ranges for this day, e.g. 10:00-11:00,15:00-16:30 for two mowing sessions. Leave empty for no mowing on this day. Separators are flexible: '-', '–' or 'to' between start and end time, ',' or ';' between ranges.",
-            "nl": "Tijdvakken voor deze dag, bijv. 10:00-11:00,15:00-16:30 voor twee maaisessies. Laat leeg voor geen maaien op deze dag. Scheidingstekens zijn flexibel: '-', '–' of 'tot' tussen start- en eindtijd, ',' of ';' tussen tijdvakken.",
-            "de": "Zeitfenster für diesen Tag, z. B. 10:00-11:00,15:00-16:30 für zwei Mähdurchgänge. Leer lassen für kein Mähen an diesem Tag. Trennzeichen sind flexibel: '-', '–' oder 'bis' zwischen Start- und Endzeit, ',' oder ';' zwischen Zeitfenstern.",
-            "fr": "Plages horaires pour ce jour, ex. 10:00-11:00,15:00-16:30 pour deux sessions de tonte. Laissez vide pour ne pas tondre ce jour-là. Les séparateurs sont flexibles : '-', '–' ou 'à' entre l'heure de début et de fin, ',' ou ';' entre les plages.",
-            "it": "Fasce orarie per questo giorno, es. 10:00-11:00,15:00-16:30 per due sessioni di taglio. Lascia vuoto per non tagliare questo giorno. I separatori sono flessibili: '-', '–' o 'alle' tra ora di inizio e fine, ',' o ';' tra le fasce.",
-            "es": "Franjas horarias para este día, ej. 10:00-11:00,15:00-16:30 para dos sesiones de corte. Deja vacío para no cortar este día. Los separadores son flexibles: '-', '–' o 'a' entre hora de inicio y fin, ',' o ';' entre franjas.",
-            "sv": "Tidsintervall för denna dag, t.ex. 10:00-11:00,15:00-16:30 för två klippsessioner. Lämna tomt för ingen klippning denna dag. Avgränsare är flexibla: '-', '–' eller 'till' mellan start- och sluttid, ',' eller ';' mellan intervall.",
-            "no": "Tidsintervaller for denne dagen, f.eks. 10:00-11:00,15:00-16:30 for to klippeøkter. La stå tomt for ingen klipping denne dagen. Skilletegn er fleksible: '-', '–' eller 'til' mellom start- og sluttid, ',' eller ';' mellom intervaller.",
-            "da": "Tidsintervaller for denne dag, f.eks. 10:00-11:00,15:00-16:30 for to klippesessioner. Lad stå tomt for ingen klipning denne dag. Skilletegn er fleksible: '-', '–' eller 'til' mellem start- og sluttid, ',' eller ';' mellem intervaller.",
-            "pl": "Przedziały czasowe dla tego dnia, np. 10:00-11:00,15:00-16:30 dla dwóch sesji koszenia. Pozostaw puste, aby nie kosić tego dnia. Separatory są elastyczne: '-', '–' lub 'do' między godziną początkową a końcową, ',' lub ';' między przedziałami.",
-            "ru": "Временные интервалы для этого дня, напр. 10:00-11:00,15:00-16:30 для двух сеансов кошения. Оставьте пустым, чтобы не косить в этот день. Разделители гибкие: '-', '–' или 'до' между временем начала и окончания, ',' или ';' между интервалами.",
-            "ko": "이 요일의 시간대, 예: 10:00-11:00,15:00-16:30 (두 번의 작업). 이 날 작업하지 않으려면 비워두세요. 구분자는 유연합니다: 시작/종료 시간 사이는 '-', '–' 또는 'to', 시간대 사이는 ',' 또는 ';'.",
-            "ar": "النطاقات الزمنية لهذا اليوم، مثال 10:00-11:00,15:00-16:30 لجلستي قص. اتركه فارغًا لعدم القص في هذا اليوم. الفواصل مرنة: '-' أو '–' أو 'to' بين وقت البدء والانتهاء، و ',' أو ';' بين النطاقات."
+            "en": "Mowing times, e.g. 10:00-11:00,15:00-16:30. Leave empty for no mowing.",
+            "nl": "Maaitijden, bijv. 10:00-11:00,15:00-16:30. Leeg = niet maaien.",
+            "de": "Mähzeiten, z. B. 10:00-11:00,15:00-16:30. Leer = kein Mähen.",
+            "fr": "Horaires de tonte, ex. 10:00-11:00,15:00-16:30. Vide = pas de tonte.",
+            "it": "Orari di taglio, es. 10:00-11:00,15:00-16:30. Vuoto = nessun taglio.",
+            "es": "Horas de corte, ej. 10:00-11:00,15:00-16:30. Vacío = sin corte.",
+            "sv": "Klipptider, t.ex. 10:00-11:00,15:00-16:30. Tomt = ingen klippning.",
+            "no": "Klippetider, f.eks. 10:00-11:00,15:00-16:30. Tomt = ingen klipping.",
+            "da": "Klippetider, f.eks. 10:00-11:00,15:00-16:30. Tomt = ingen klipning.",
+            "pl": "Godziny koszenia, np. 10:00-11:00,15:00-16:30. Puste = bez koszenia.",
+            "ru": "Время кошения, напр. 10:00-11:00,15:00-16:30. Пусто = не косить.",
+            "ko": "작업 시간, 예: 10:00-11:00,15:00-16:30. 비워두면 작업하지 않습니다.",
+            "ar": "أوقات القص، مثال 10:00-11:00,15:00-16:30. فارغ = بدون قص."
           },
           "value": ""
         },
@@ -609,19 +608,19 @@
             "ar": "الثلاثاء"
           },
           "hint": {
-            "en": "Time ranges for this day, e.g. 10:00-11:00,15:00-16:30 for two mowing sessions. Leave empty for no mowing on this day. Separators are flexible: '-', '–' or 'to' between start and end time, ',' or ';' between ranges.",
-            "nl": "Tijdvakken voor deze dag, bijv. 10:00-11:00,15:00-16:30 voor twee maaisessies. Laat leeg voor geen maaien op deze dag. Scheidingstekens zijn flexibel: '-', '–' of 'tot' tussen start- en eindtijd, ',' of ';' tussen tijdvakken.",
-            "de": "Zeitfenster für diesen Tag, z. B. 10:00-11:00,15:00-16:30 für zwei Mähdurchgänge. Leer lassen für kein Mähen an diesem Tag. Trennzeichen sind flexibel: '-', '–' oder 'bis' zwischen Start- und Endzeit, ',' oder ';' zwischen Zeitfenstern.",
-            "fr": "Plages horaires pour ce jour, ex. 10:00-11:00,15:00-16:30 pour deux sessions de tonte. Laissez vide pour ne pas tondre ce jour-là. Les séparateurs sont flexibles : '-', '–' ou 'à' entre l'heure de début et de fin, ',' ou ';' entre les plages.",
-            "it": "Fasce orarie per questo giorno, es. 10:00-11:00,15:00-16:30 per due sessioni di taglio. Lascia vuoto per non tagliare questo giorno. I separatori sono flessibili: '-', '–' o 'alle' tra ora di inizio e fine, ',' o ';' tra le fasce.",
-            "es": "Franjas horarias para este día, ej. 10:00-11:00,15:00-16:30 para dos sesiones de corte. Deja vacío para no cortar este día. Los separadores son flexibles: '-', '–' o 'a' entre hora de inicio y fin, ',' o ';' entre franjas.",
-            "sv": "Tidsintervall för denna dag, t.ex. 10:00-11:00,15:00-16:30 för två klippsessioner. Lämna tomt för ingen klippning denna dag. Avgränsare är flexibla: '-', '–' eller 'till' mellan start- och sluttid, ',' eller ';' mellan intervall.",
-            "no": "Tidsintervaller for denne dagen, f.eks. 10:00-11:00,15:00-16:30 for to klippeøkter. La stå tomt for ingen klipping denne dagen. Skilletegn er fleksible: '-', '–' eller 'til' mellom start- og sluttid, ',' eller ';' mellom intervaller.",
-            "da": "Tidsintervaller for denne dag, f.eks. 10:00-11:00,15:00-16:30 for to klippesessioner. Lad stå tomt for ingen klipning denne dag. Skilletegn er fleksible: '-', '–' eller 'til' mellem start- og sluttid, ',' eller ';' mellem intervaller.",
-            "pl": "Przedziały czasowe dla tego dnia, np. 10:00-11:00,15:00-16:30 dla dwóch sesji koszenia. Pozostaw puste, aby nie kosić tego dnia. Separatory są elastyczne: '-', '–' lub 'do' między godziną początkową a końcową, ',' lub ';' między przedziałami.",
-            "ru": "Временные интервалы для этого дня, напр. 10:00-11:00,15:00-16:30 для двух сеансов кошения. Оставьте пустым, чтобы не косить в этот день. Разделители гибкие: '-', '–' или 'до' между временем начала и окончания, ',' или ';' между интервалами.",
-            "ko": "이 요일의 시간대, 예: 10:00-11:00,15:00-16:30 (두 번의 작업). 이 날 작업하지 않으려면 비워두세요. 구분자는 유연합니다: 시작/종료 시간 사이는 '-', '–' 또는 'to', 시간대 사이는 ',' 또는 ';'.",
-            "ar": "النطاقات الزمنية لهذا اليوم، مثال 10:00-11:00,15:00-16:30 لجلستي قص. اتركه فارغًا لعدم القص في هذا اليوم. الفواصل مرنة: '-' أو '–' أو 'to' بين وقت البدء والانتهاء، و ',' أو ';' بين النطاقات."
+            "en": "Mowing times, e.g. 10:00-11:00,15:00-16:30. Leave empty for no mowing.",
+            "nl": "Maaitijden, bijv. 10:00-11:00,15:00-16:30. Leeg = niet maaien.",
+            "de": "Mähzeiten, z. B. 10:00-11:00,15:00-16:30. Leer = kein Mähen.",
+            "fr": "Horaires de tonte, ex. 10:00-11:00,15:00-16:30. Vide = pas de tonte.",
+            "it": "Orari di taglio, es. 10:00-11:00,15:00-16:30. Vuoto = nessun taglio.",
+            "es": "Horas de corte, ej. 10:00-11:00,15:00-16:30. Vacío = sin corte.",
+            "sv": "Klipptider, t.ex. 10:00-11:00,15:00-16:30. Tomt = ingen klippning.",
+            "no": "Klippetider, f.eks. 10:00-11:00,15:00-16:30. Tomt = ingen klipping.",
+            "da": "Klippetider, f.eks. 10:00-11:00,15:00-16:30. Tomt = ingen klipning.",
+            "pl": "Godziny koszenia, np. 10:00-11:00,15:00-16:30. Puste = bez koszenia.",
+            "ru": "Время кошения, напр. 10:00-11:00,15:00-16:30. Пусто = не косить.",
+            "ko": "작업 시간, 예: 10:00-11:00,15:00-16:30. 비워두면 작업하지 않습니다.",
+            "ar": "أوقات القص، مثال 10:00-11:00,15:00-16:30. فارغ = بدون قص."
           },
           "value": ""
         },
@@ -644,19 +643,19 @@
             "ar": "الأربعاء"
           },
           "hint": {
-            "en": "Time ranges for this day, e.g. 10:00-11:00,15:00-16:30 for two mowing sessions. Leave empty for no mowing on this day. Separators are flexible: '-', '–' or 'to' between start and end time, ',' or ';' between ranges.",
-            "nl": "Tijdvakken voor deze dag, bijv. 10:00-11:00,15:00-16:30 voor twee maaisessies. Laat leeg voor geen maaien op deze dag. Scheidingstekens zijn flexibel: '-', '–' of 'tot' tussen start- en eindtijd, ',' of ';' tussen tijdvakken.",
-            "de": "Zeitfenster für diesen Tag, z. B. 10:00-11:00,15:00-16:30 für zwei Mähdurchgänge. Leer lassen für kein Mähen an diesem Tag. Trennzeichen sind flexibel: '-', '–' oder 'bis' zwischen Start- und Endzeit, ',' oder ';' zwischen Zeitfenstern.",
-            "fr": "Plages horaires pour ce jour, ex. 10:00-11:00,15:00-16:30 pour deux sessions de tonte. Laissez vide pour ne pas tondre ce jour-là. Les séparateurs sont flexibles : '-', '–' ou 'à' entre l'heure de début et de fin, ',' ou ';' entre les plages.",
-            "it": "Fasce orarie per questo giorno, es. 10:00-11:00,15:00-16:30 per due sessioni di taglio. Lascia vuoto per non tagliare questo giorno. I separatori sono flessibili: '-', '–' o 'alle' tra ora di inizio e fine, ',' o ';' tra le fasce.",
-            "es": "Franjas horarias para este día, ej. 10:00-11:00,15:00-16:30 para dos sesiones de corte. Deja vacío para no cortar este día. Los separadores son flexibles: '-', '–' o 'a' entre hora de inicio y fin, ',' o ';' entre franjas.",
-            "sv": "Tidsintervall för denna dag, t.ex. 10:00-11:00,15:00-16:30 för två klippsessioner. Lämna tomt för ingen klippning denna dag. Avgränsare är flexibla: '-', '–' eller 'till' mellan start- och sluttid, ',' eller ';' mellan intervall.",
-            "no": "Tidsintervaller for denne dagen, f.eks. 10:00-11:00,15:00-16:30 for to klippeøkter. La stå tomt for ingen klipping denne dagen. Skilletegn er fleksible: '-', '–' eller 'til' mellom start- og sluttid, ',' eller ';' mellom intervaller.",
-            "da": "Tidsintervaller for denne dag, f.eks. 10:00-11:00,15:00-16:30 for to klippesessioner. Lad stå tomt for ingen klipning denne dag. Skilletegn er fleksible: '-', '–' eller 'til' mellem start- og sluttid, ',' eller ';' mellem intervaller.",
-            "pl": "Przedziały czasowe dla tego dnia, np. 10:00-11:00,15:00-16:30 dla dwóch sesji koszenia. Pozostaw puste, aby nie kosić tego dnia. Separatory są elastyczne: '-', '–' lub 'do' między godziną początkową a końcową, ',' lub ';' między przedziałami.",
-            "ru": "Временные интервалы для этого дня, напр. 10:00-11:00,15:00-16:30 для двух сеансов кошения. Оставьте пустым, чтобы не косить в этот день. Разделители гибкие: '-', '–' или 'до' между временем начала и окончания, ',' или ';' между интервалами.",
-            "ko": "이 요일의 시간대, 예: 10:00-11:00,15:00-16:30 (두 번의 작업). 이 날 작업하지 않으려면 비워두세요. 구분자는 유연합니다: 시작/종료 시간 사이는 '-', '–' 또는 'to', 시간대 사이는 ',' 또는 ';'.",
-            "ar": "النطاقات الزمنية لهذا اليوم، مثال 10:00-11:00,15:00-16:30 لجلستي قص. اتركه فارغًا لعدم القص في هذا اليوم. الفواصل مرنة: '-' أو '–' أو 'to' بين وقت البدء والانتهاء، و ',' أو ';' بين النطاقات."
+            "en": "Mowing times, e.g. 10:00-11:00,15:00-16:30. Leave empty for no mowing.",
+            "nl": "Maaitijden, bijv. 10:00-11:00,15:00-16:30. Leeg = niet maaien.",
+            "de": "Mähzeiten, z. B. 10:00-11:00,15:00-16:30. Leer = kein Mähen.",
+            "fr": "Horaires de tonte, ex. 10:00-11:00,15:00-16:30. Vide = pas de tonte.",
+            "it": "Orari di taglio, es. 10:00-11:00,15:00-16:30. Vuoto = nessun taglio.",
+            "es": "Horas de corte, ej. 10:00-11:00,15:00-16:30. Vacío = sin corte.",
+            "sv": "Klipptider, t.ex. 10:00-11:00,15:00-16:30. Tomt = ingen klippning.",
+            "no": "Klippetider, f.eks. 10:00-11:00,15:00-16:30. Tomt = ingen klipping.",
+            "da": "Klippetider, f.eks. 10:00-11:00,15:00-16:30. Tomt = ingen klipning.",
+            "pl": "Godziny koszenia, np. 10:00-11:00,15:00-16:30. Puste = bez koszenia.",
+            "ru": "Время кошения, напр. 10:00-11:00,15:00-16:30. Пусто = не косить.",
+            "ko": "작업 시간, 예: 10:00-11:00,15:00-16:30. 비워두면 작업하지 않습니다.",
+            "ar": "أوقات القص، مثال 10:00-11:00,15:00-16:30. فارغ = بدون قص."
           },
           "value": ""
         },
@@ -679,19 +678,19 @@
             "ar": "الخميس"
           },
           "hint": {
-            "en": "Time ranges for this day, e.g. 10:00-11:00,15:00-16:30 for two mowing sessions. Leave empty for no mowing on this day. Separators are flexible: '-', '–' or 'to' between start and end time, ',' or ';' between ranges.",
-            "nl": "Tijdvakken voor deze dag, bijv. 10:00-11:00,15:00-16:30 voor twee maaisessies. Laat leeg voor geen maaien op deze dag. Scheidingstekens zijn flexibel: '-', '–' of 'tot' tussen start- en eindtijd, ',' of ';' tussen tijdvakken.",
-            "de": "Zeitfenster für diesen Tag, z. B. 10:00-11:00,15:00-16:30 für zwei Mähdurchgänge. Leer lassen für kein Mähen an diesem Tag. Trennzeichen sind flexibel: '-', '–' oder 'bis' zwischen Start- und Endzeit, ',' oder ';' zwischen Zeitfenstern.",
-            "fr": "Plages horaires pour ce jour, ex. 10:00-11:00,15:00-16:30 pour deux sessions de tonte. Laissez vide pour ne pas tondre ce jour-là. Les séparateurs sont flexibles : '-', '–' ou 'à' entre l'heure de début et de fin, ',' ou ';' entre les plages.",
-            "it": "Fasce orarie per questo giorno, es. 10:00-11:00,15:00-16:30 per due sessioni di taglio. Lascia vuoto per non tagliare questo giorno. I separatori sono flessibili: '-', '–' o 'alle' tra ora di inizio e fine, ',' o ';' tra le fasce.",
-            "es": "Franjas horarias para este día, ej. 10:00-11:00,15:00-16:30 para dos sesiones de corte. Deja vacío para no cortar este día. Los separadores son flexibles: '-', '–' o 'a' entre hora de inicio y fin, ',' o ';' entre franjas.",
-            "sv": "Tidsintervall för denna dag, t.ex. 10:00-11:00,15:00-16:30 för två klippsessioner. Lämna tomt för ingen klippning denna dag. Avgränsare är flexibla: '-', '–' eller 'till' mellan start- och sluttid, ',' eller ';' mellan intervall.",
-            "no": "Tidsintervaller for denne dagen, f.eks. 10:00-11:00,15:00-16:30 for to klippeøkter. La stå tomt for ingen klipping denne dagen. Skilletegn er fleksible: '-', '–' eller 'til' mellom start- og sluttid, ',' eller ';' mellom intervaller.",
-            "da": "Tidsintervaller for denne dag, f.eks. 10:00-11:00,15:00-16:30 for to klippesessioner. Lad stå tomt for ingen klipning denne dag. Skilletegn er fleksible: '-', '–' eller 'til' mellem start- og sluttid, ',' eller ';' mellem intervaller.",
-            "pl": "Przedziały czasowe dla tego dnia, np. 10:00-11:00,15:00-16:30 dla dwóch sesji koszenia. Pozostaw puste, aby nie kosić tego dnia. Separatory są elastyczne: '-', '–' lub 'do' między godziną początkową a końcową, ',' lub ';' między przedziałami.",
-            "ru": "Временные интервалы для этого дня, напр. 10:00-11:00,15:00-16:30 для двух сеансов кошения. Оставьте пустым, чтобы не косить в этот день. Разделители гибкие: '-', '–' или 'до' между временем начала и окончания, ',' или ';' между интервалами.",
-            "ko": "이 요일의 시간대, 예: 10:00-11:00,15:00-16:30 (두 번의 작업). 이 날 작업하지 않으려면 비워두세요. 구분자는 유연합니다: 시작/종료 시간 사이는 '-', '–' 또는 'to', 시간대 사이는 ',' 또는 ';'.",
-            "ar": "النطاقات الزمنية لهذا اليوم، مثال 10:00-11:00,15:00-16:30 لجلستي قص. اتركه فارغًا لعدم القص في هذا اليوم. الفواصل مرنة: '-' أو '–' أو 'to' بين وقت البدء والانتهاء، و ',' أو ';' بين النطاقات."
+            "en": "Mowing times, e.g. 10:00-11:00,15:00-16:30. Leave empty for no mowing.",
+            "nl": "Maaitijden, bijv. 10:00-11:00,15:00-16:30. Leeg = niet maaien.",
+            "de": "Mähzeiten, z. B. 10:00-11:00,15:00-16:30. Leer = kein Mähen.",
+            "fr": "Horaires de tonte, ex. 10:00-11:00,15:00-16:30. Vide = pas de tonte.",
+            "it": "Orari di taglio, es. 10:00-11:00,15:00-16:30. Vuoto = nessun taglio.",
+            "es": "Horas de corte, ej. 10:00-11:00,15:00-16:30. Vacío = sin corte.",
+            "sv": "Klipptider, t.ex. 10:00-11:00,15:00-16:30. Tomt = ingen klippning.",
+            "no": "Klippetider, f.eks. 10:00-11:00,15:00-16:30. Tomt = ingen klipping.",
+            "da": "Klippetider, f.eks. 10:00-11:00,15:00-16:30. Tomt = ingen klipning.",
+            "pl": "Godziny koszenia, np. 10:00-11:00,15:00-16:30. Puste = bez koszenia.",
+            "ru": "Время кошения, напр. 10:00-11:00,15:00-16:30. Пусто = не косить.",
+            "ko": "작업 시간, 예: 10:00-11:00,15:00-16:30. 비워두면 작업하지 않습니다.",
+            "ar": "أوقات القص، مثال 10:00-11:00,15:00-16:30. فارغ = بدون قص."
           },
           "value": ""
         },
@@ -714,19 +713,19 @@
             "ar": "الجمعة"
           },
           "hint": {
-            "en": "Time ranges for this day, e.g. 10:00-11:00,15:00-16:30 for two mowing sessions. Leave empty for no mowing on this day. Separators are flexible: '-', '–' or 'to' between start and end time, ',' or ';' between ranges.",
-            "nl": "Tijdvakken voor deze dag, bijv. 10:00-11:00,15:00-16:30 voor twee maaisessies. Laat leeg voor geen maaien op deze dag. Scheidingstekens zijn flexibel: '-', '–' of 'tot' tussen start- en eindtijd, ',' of ';' tussen tijdvakken.",
-            "de": "Zeitfenster für diesen Tag, z. B. 10:00-11:00,15:00-16:30 für zwei Mähdurchgänge. Leer lassen für kein Mähen an diesem Tag. Trennzeichen sind flexibel: '-', '–' oder 'bis' zwischen Start- und Endzeit, ',' oder ';' zwischen Zeitfenstern.",
-            "fr": "Plages horaires pour ce jour, ex. 10:00-11:00,15:00-16:30 pour deux sessions de tonte. Laissez vide pour ne pas tondre ce jour-là. Les séparateurs sont flexibles : '-', '–' ou 'à' entre l'heure de début et de fin, ',' ou ';' entre les plages.",
-            "it": "Fasce orarie per questo giorno, es. 10:00-11:00,15:00-16:30 per due sessioni di taglio. Lascia vuoto per non tagliare questo giorno. I separatori sono flessibili: '-', '–' o 'alle' tra ora di inizio e fine, ',' o ';' tra le fasce.",
-            "es": "Franjas horarias para este día, ej. 10:00-11:00,15:00-16:30 para dos sesiones de corte. Deja vacío para no cortar este día. Los separadores son flexibles: '-', '–' o 'a' entre hora de inicio y fin, ',' o ';' entre franjas.",
-            "sv": "Tidsintervall för denna dag, t.ex. 10:00-11:00,15:00-16:30 för två klippsessioner. Lämna tomt för ingen klippning denna dag. Avgränsare är flexibla: '-', '–' eller 'till' mellan start- och sluttid, ',' eller ';' mellan intervall.",
-            "no": "Tidsintervaller for denne dagen, f.eks. 10:00-11:00,15:00-16:30 for to klippeøkter. La stå tomt for ingen klipping denne dagen. Skilletegn er fleksible: '-', '–' eller 'til' mellom start- og sluttid, ',' eller ';' mellom intervaller.",
-            "da": "Tidsintervaller for denne dag, f.eks. 10:00-11:00,15:00-16:30 for to klippesessioner. Lad stå tomt for ingen klipning denne dag. Skilletegn er fleksible: '-', '–' eller 'til' mellem start- og sluttid, ',' eller ';' mellem intervaller.",
-            "pl": "Przedziały czasowe dla tego dnia, np. 10:00-11:00,15:00-16:30 dla dwóch sesji koszenia. Pozostaw puste, aby nie kosić tego dnia. Separatory są elastyczne: '-', '–' lub 'do' między godziną początkową a końcową, ',' lub ';' między przedziałami.",
-            "ru": "Временные интервалы для этого дня, напр. 10:00-11:00,15:00-16:30 для двух сеансов кошения. Оставьте пустым, чтобы не косить в этот день. Разделители гибкие: '-', '–' или 'до' между временем начала и окончания, ',' или ';' между интервалами.",
-            "ko": "이 요일의 시간대, 예: 10:00-11:00,15:00-16:30 (두 번의 작업). 이 날 작업하지 않으려면 비워두세요. 구분자는 유연합니다: 시작/종료 시간 사이는 '-', '–' 또는 'to', 시간대 사이는 ',' 또는 ';'.",
-            "ar": "النطاقات الزمنية لهذا اليوم، مثال 10:00-11:00,15:00-16:30 لجلستي قص. اتركه فارغًا لعدم القص في هذا اليوم. الفواصل مرنة: '-' أو '–' أو 'to' بين وقت البدء والانتهاء، و ',' أو ';' بين النطاقات."
+            "en": "Mowing times, e.g. 10:00-11:00,15:00-16:30. Leave empty for no mowing.",
+            "nl": "Maaitijden, bijv. 10:00-11:00,15:00-16:30. Leeg = niet maaien.",
+            "de": "Mähzeiten, z. B. 10:00-11:00,15:00-16:30. Leer = kein Mähen.",
+            "fr": "Horaires de tonte, ex. 10:00-11:00,15:00-16:30. Vide = pas de tonte.",
+            "it": "Orari di taglio, es. 10:00-11:00,15:00-16:30. Vuoto = nessun taglio.",
+            "es": "Horas de corte, ej. 10:00-11:00,15:00-16:30. Vacío = sin corte.",
+            "sv": "Klipptider, t.ex. 10:00-11:00,15:00-16:30. Tomt = ingen klippning.",
+            "no": "Klippetider, f.eks. 10:00-11:00,15:00-16:30. Tomt = ingen klipping.",
+            "da": "Klippetider, f.eks. 10:00-11:00,15:00-16:30. Tomt = ingen klipning.",
+            "pl": "Godziny koszenia, np. 10:00-11:00,15:00-16:30. Puste = bez koszenia.",
+            "ru": "Время кошения, напр. 10:00-11:00,15:00-16:30. Пусто = не косить.",
+            "ko": "작업 시간, 예: 10:00-11:00,15:00-16:30. 비워두면 작업하지 않습니다.",
+            "ar": "أوقات القص، مثال 10:00-11:00,15:00-16:30. فارغ = بدون قص."
           },
           "value": ""
         },
@@ -749,19 +748,19 @@
             "ar": "السبت"
           },
           "hint": {
-            "en": "Time ranges for this day, e.g. 10:00-11:00,15:00-16:30 for two mowing sessions. Leave empty for no mowing on this day. Separators are flexible: '-', '–' or 'to' between start and end time, ',' or ';' between ranges.",
-            "nl": "Tijdvakken voor deze dag, bijv. 10:00-11:00,15:00-16:30 voor twee maaisessies. Laat leeg voor geen maaien op deze dag. Scheidingstekens zijn flexibel: '-', '–' of 'tot' tussen start- en eindtijd, ',' of ';' tussen tijdvakken.",
-            "de": "Zeitfenster für diesen Tag, z. B. 10:00-11:00,15:00-16:30 für zwei Mähdurchgänge. Leer lassen für kein Mähen an diesem Tag. Trennzeichen sind flexibel: '-', '–' oder 'bis' zwischen Start- und Endzeit, ',' oder ';' zwischen Zeitfenstern.",
-            "fr": "Plages horaires pour ce jour, ex. 10:00-11:00,15:00-16:30 pour deux sessions de tonte. Laissez vide pour ne pas tondre ce jour-là. Les séparateurs sont flexibles : '-', '–' ou 'à' entre l'heure de début et de fin, ',' ou ';' entre les plages.",
-            "it": "Fasce orarie per questo giorno, es. 10:00-11:00,15:00-16:30 per due sessioni di taglio. Lascia vuoto per non tagliare questo giorno. I separatori sono flessibili: '-', '–' o 'alle' tra ora di inizio e fine, ',' o ';' tra le fasce.",
-            "es": "Franjas horarias para este día, ej. 10:00-11:00,15:00-16:30 para dos sesiones de corte. Deja vacío para no cortar este día. Los separadores son flexibles: '-', '–' o 'a' entre hora de inicio y fin, ',' o ';' entre franjas.",
-            "sv": "Tidsintervall för denna dag, t.ex. 10:00-11:00,15:00-16:30 för två klippsessioner. Lämna tomt för ingen klippning denna dag. Avgränsare är flexibla: '-', '–' eller 'till' mellan start- och sluttid, ',' eller ';' mellan intervall.",
-            "no": "Tidsintervaller for denne dagen, f.eks. 10:00-11:00,15:00-16:30 for to klippeøkter. La stå tomt for ingen klipping denne dagen. Skilletegn er fleksible: '-', '–' eller 'til' mellom start- og sluttid, ',' eller ';' mellom intervaller.",
-            "da": "Tidsintervaller for denne dag, f.eks. 10:00-11:00,15:00-16:30 for to klippesessioner. Lad stå tomt for ingen klipning denne dag. Skilletegn er fleksible: '-', '–' eller 'til' mellem start- og sluttid, ',' eller ';' mellem intervaller.",
-            "pl": "Przedziały czasowe dla tego dnia, np. 10:00-11:00,15:00-16:30 dla dwóch sesji koszenia. Pozostaw puste, aby nie kosić tego dnia. Separatory są elastyczne: '-', '–' lub 'do' między godziną początkową a końcową, ',' lub ';' między przedziałami.",
-            "ru": "Временные интервалы для этого дня, напр. 10:00-11:00,15:00-16:30 для двух сеансов кошения. Оставьте пустым, чтобы не косить в этот день. Разделители гибкие: '-', '–' или 'до' между временем начала и окончания, ',' или ';' между интервалами.",
-            "ko": "이 요일의 시간대, 예: 10:00-11:00,15:00-16:30 (두 번의 작업). 이 날 작업하지 않으려면 비워두세요. 구분자는 유연합니다: 시작/종료 시간 사이는 '-', '–' 또는 'to', 시간대 사이는 ',' 또는 ';'.",
-            "ar": "النطاقات الزمنية لهذا اليوم، مثال 10:00-11:00,15:00-16:30 لجلستي قص. اتركه فارغًا لعدم القص في هذا اليوم. الفواصل مرنة: '-' أو '–' أو 'to' بين وقت البدء والانتهاء، و ',' أو ';' بين النطاقات."
+            "en": "Mowing times, e.g. 10:00-11:00,15:00-16:30. Leave empty for no mowing.",
+            "nl": "Maaitijden, bijv. 10:00-11:00,15:00-16:30. Leeg = niet maaien.",
+            "de": "Mähzeiten, z. B. 10:00-11:00,15:00-16:30. Leer = kein Mähen.",
+            "fr": "Horaires de tonte, ex. 10:00-11:00,15:00-16:30. Vide = pas de tonte.",
+            "it": "Orari di taglio, es. 10:00-11:00,15:00-16:30. Vuoto = nessun taglio.",
+            "es": "Horas de corte, ej. 10:00-11:00,15:00-16:30. Vacío = sin corte.",
+            "sv": "Klipptider, t.ex. 10:00-11:00,15:00-16:30. Tomt = ingen klippning.",
+            "no": "Klippetider, f.eks. 10:00-11:00,15:00-16:30. Tomt = ingen klipping.",
+            "da": "Klippetider, f.eks. 10:00-11:00,15:00-16:30. Tomt = ingen klipning.",
+            "pl": "Godziny koszenia, np. 10:00-11:00,15:00-16:30. Puste = bez koszenia.",
+            "ru": "Время кошения, напр. 10:00-11:00,15:00-16:30. Пусто = не косить.",
+            "ko": "작업 시간, 예: 10:00-11:00,15:00-16:30. 비워두면 작업하지 않습니다.",
+            "ar": "أوقات القص، مثال 10:00-11:00,15:00-16:30. فارغ = بدون قص."
           },
           "value": ""
         },
@@ -784,19 +783,19 @@
             "ar": "الأحد"
           },
           "hint": {
-            "en": "Time ranges for this day, e.g. 10:00-11:00,15:00-16:30 for two mowing sessions. Leave empty for no mowing on this day. Separators are flexible: '-', '–' or 'to' between start and end time, ',' or ';' between ranges.",
-            "nl": "Tijdvakken voor deze dag, bijv. 10:00-11:00,15:00-16:30 voor twee maaisessies. Laat leeg voor geen maaien op deze dag. Scheidingstekens zijn flexibel: '-', '–' of 'tot' tussen start- en eindtijd, ',' of ';' tussen tijdvakken.",
-            "de": "Zeitfenster für diesen Tag, z. B. 10:00-11:00,15:00-16:30 für zwei Mähdurchgänge. Leer lassen für kein Mähen an diesem Tag. Trennzeichen sind flexibel: '-', '–' oder 'bis' zwischen Start- und Endzeit, ',' oder ';' zwischen Zeitfenstern.",
-            "fr": "Plages horaires pour ce jour, ex. 10:00-11:00,15:00-16:30 pour deux sessions de tonte. Laissez vide pour ne pas tondre ce jour-là. Les séparateurs sont flexibles : '-', '–' ou 'à' entre l'heure de début et de fin, ',' ou ';' entre les plages.",
-            "it": "Fasce orarie per questo giorno, es. 10:00-11:00,15:00-16:30 per due sessioni di taglio. Lascia vuoto per non tagliare questo giorno. I separatori sono flessibili: '-', '–' o 'alle' tra ora di inizio e fine, ',' o ';' tra le fasce.",
-            "es": "Franjas horarias para este día, ej. 10:00-11:00,15:00-16:30 para dos sesiones de corte. Deja vacío para no cortar este día. Los separadores son flexibles: '-', '–' o 'a' entre hora de inicio y fin, ',' o ';' entre franjas.",
-            "sv": "Tidsintervall för denna dag, t.ex. 10:00-11:00,15:00-16:30 för två klippsessioner. Lämna tomt för ingen klippning denna dag. Avgränsare är flexibla: '-', '–' eller 'till' mellan start- och sluttid, ',' eller ';' mellan intervall.",
-            "no": "Tidsintervaller for denne dagen, f.eks. 10:00-11:00,15:00-16:30 for to klippeøkter. La stå tomt for ingen klipping denne dagen. Skilletegn er fleksible: '-', '–' eller 'til' mellom start- og sluttid, ',' eller ';' mellom intervaller.",
-            "da": "Tidsintervaller for denne dag, f.eks. 10:00-11:00,15:00-16:30 for to klippesessioner. Lad stå tomt for ingen klipning denne dag. Skilletegn er fleksible: '-', '–' eller 'til' mellem start- og sluttid, ',' eller ';' mellem intervaller.",
-            "pl": "Przedziały czasowe dla tego dnia, np. 10:00-11:00,15:00-16:30 dla dwóch sesji koszenia. Pozostaw puste, aby nie kosić tego dnia. Separatory są elastyczne: '-', '–' lub 'do' między godziną początkową a końcową, ',' lub ';' między przedziałami.",
-            "ru": "Временные интервалы для этого дня, напр. 10:00-11:00,15:00-16:30 для двух сеансов кошения. Оставьте пустым, чтобы не косить в этот день. Разделители гибкие: '-', '–' или 'до' между временем начала и окончания, ',' или ';' между интервалами.",
-            "ko": "이 요일의 시간대, 예: 10:00-11:00,15:00-16:30 (두 번의 작업). 이 날 작업하지 않으려면 비워두세요. 구분자는 유연합니다: 시작/종료 시간 사이는 '-', '–' 또는 'to', 시간대 사이는 ',' 또는 ';'.",
-            "ar": "النطاقات الزمنية لهذا اليوم، مثال 10:00-11:00,15:00-16:30 لجلستي قص. اتركه فارغًا لعدم القص في هذا اليوم. الفواصل مرنة: '-' أو '–' أو 'to' بين وقت البدء والانتهاء، و ',' أو ';' بين النطاقات."
+            "en": "Mowing times, e.g. 10:00-11:00,15:00-16:30. Leave empty for no mowing.",
+            "nl": "Maaitijden, bijv. 10:00-11:00,15:00-16:30. Leeg = niet maaien.",
+            "de": "Mähzeiten, z. B. 10:00-11:00,15:00-16:30. Leer = kein Mähen.",
+            "fr": "Horaires de tonte, ex. 10:00-11:00,15:00-16:30. Vide = pas de tonte.",
+            "it": "Orari di taglio, es. 10:00-11:00,15:00-16:30. Vuoto = nessun taglio.",
+            "es": "Horas de corte, ej. 10:00-11:00,15:00-16:30. Vacío = sin corte.",
+            "sv": "Klipptider, t.ex. 10:00-11:00,15:00-16:30. Tomt = ingen klippning.",
+            "no": "Klippetider, f.eks. 10:00-11:00,15:00-16:30. Tomt = ingen klipping.",
+            "da": "Klippetider, f.eks. 10:00-11:00,15:00-16:30. Tomt = ingen klipning.",
+            "pl": "Godziny koszenia, np. 10:00-11:00,15:00-16:30. Puste = bez koszenia.",
+            "ru": "Время кошения, напр. 10:00-11:00,15:00-16:30. Пусто = не косить.",
+            "ko": "작업 시간, 예: 10:00-11:00,15:00-16:30. 비워두면 작업하지 않습니다.",
+            "ar": "أوقات القص، مثال 10:00-11:00,15:00-16:30. فارغ = بدون قص."
           },
           "value": ""
         }

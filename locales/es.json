@@ -8,7 +8,8 @@
     "password": "Contraseña",
     "topic": "Tema base",
     "incomplete": "¡El host y el tema base deben estar completos!",
-    "connect": "CONECTAR"
+    "connect": "CONECTAR",
+    "optional": "Opcional"
   },
   "device": {
     "connectionError": "Conexión MQTT perdida, reconectando...",
@@ -17,6 +18,17 @@
     "mowAlreadyPending": "El corte ya está pendiente. El cortacésped termina de cargarse primero.",
     "bridgeUpdateAvailable": "Hay una nueva versión del bridge de BLE Mower MQTT disponible: __version__. Actualiza tu bridge",
     "bridgeUpdateRequired": "Hay una nueva versión del bridge de BLE Mower MQTT disponible. Actualiza tu bridge",
-    "migrating": "El dispositivo se está migrando. ¡Espera, por favor!"
+    "migrating": "El dispositivo se está migrando. ¡Espera, por favor!",
+    "bridgeOffline": "El puente está desconectado.",
+    "mowerOffline": "El cortacésped no está conectado."
+  },
+  "errors": {
+    "brokerNotConnected": "Sin conexión con el broker MQTT.",
+    "invalidTimeRange": "Franja horaria no válida: __range__. Ejemplo: 10:00-11:00.",
+    "noDaySelected": "Selecciona al menos un día.",
+    "invalidDuration": "La duración debe ser de 1 a 480 minutos.",
+    "stateNotSelectable": "Este estado no se puede seleccionar.",
+    "noMowersFound": "No se encontraron cortacéspedes. ¿Está funcionando el puente?",
+    "pairingFailed": "No se pudo añadir un cortacésped: __error__"
   }
 }

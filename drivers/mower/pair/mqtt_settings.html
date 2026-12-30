@@ -27,16 +27,16 @@
 		<p class="homey-subtitle" data-i18n="pair.text"></p>
 
 		<label class="homey-form-label" for="host" data-i18n="pair.host"></label>
-		<input class="homey-form-input" id="host" type="text" placeholder="e.g. 192.168.1.50" value="" />
+		<input class="homey-form-input" id="host" type="text" placeholder="192.168.1.50" value="" />
 
 		<label class="homey-form-label" for="port" data-i18n="pair.port"></label>
 		<input class="homey-form-input" id="port" type="number" value="1883" />
 
 		<label class="homey-form-label" for="username" data-i18n="pair.username"></label>
-		<input class="homey-form-input" id="username" type="text" placeholder="Optional" value="" />
+		<input class="homey-form-input" id="username" type="text" value="" />
 
 		<label class="homey-form-label" for="password" data-i18n="pair.password"></label>
-		<input class="homey-form-input" id="password" type="password" placeholder="Optional" value="" />
+		<input class="homey-form-input" id="password" type="password" value="" />
 
 		<label class="homey-form-label" for="topic" data-i18n="pair.topic"></label>
 		<input class="homey-form-input" id="topic" type="text" value="mower_ble" />
@@ -44,3 +44,7 @@
 </form>
 <br>
 <button class="homey-button-primary-full" id="connect" onclick="connect()" data-i18n="pair.connect"></button>
+<script>
+	document.getElementById('username').placeholder = Homey.__('pair.optional');
+	document.getElementById('password').placeholder = Homey.__('pair.optional');
+</script>

@@ -18,6 +18,7 @@
   "getable": true,
   "setable": false,
   "uiComponent": "sensor",
+  "icon": "/assets/capability_icons/alarm_safety.svg",
   "insights": true,
   "insightsTitleTrue": {
     "en": "Safety stop active",

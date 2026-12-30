@@ -8,7 +8,8 @@
     "password": "Lösenord",
     "topic": "Bas-ämne (Topic)",
     "incomplete": "Värdnamn och bas-ämne måste fyllas i!",
-    "connect": "ANSLUT"
+    "connect": "ANSLUT",
+    "optional": "Valfritt"
   },
   "device": {
     "connectionError": "MQTT-anslutning förlorad, återansluter...",
@@ -17,6 +18,17 @@
     "mowAlreadyPending": "Klippning väntar redan. Gräsklipparen laddar färdigt först.",
     "bridgeUpdateAvailable": "BLE Mower MQTT har en ny bryggversion tillgänglig: __version__. Uppdatera din brygga",
     "bridgeUpdateRequired": "BLE Mower MQTT har en ny bryggversion tillgänglig. Uppdatera din brygga",
-    "migrating": "Enheten migreras. Vänta!"
+    "migrating": "Enheten migreras. Vänta!",
+    "bridgeOffline": "Bryggan är offline.",
+    "mowerOffline": "Gräsklipparen är inte ansluten."
+  },
+  "errors": {
+    "brokerNotConnected": "Ingen anslutning till MQTT-brokern.",
+    "invalidTimeRange": "Ogiltigt tidsintervall: __range__. Exempel: 10:00-11:00.",
+    "noDaySelected": "Välj minst en dag.",
+    "invalidDuration": "Tiden måste vara 1 till 480 minuter.",
+    "stateNotSelectable": "Den här statusen kan inte väljas.",
+    "noMowersFound": "Inga gräsklippare hittades. Körs bryggan?",
+    "pairingFailed": "Det gick inte att lägga till en gräsklippare: __error__"
   }
 }
