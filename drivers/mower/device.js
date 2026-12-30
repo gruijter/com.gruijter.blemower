@@ -123,12 +123,8 @@ module.exports = class MyDevice extends Homey.Device {
       // mow_deferred. Stays false until the first v1.6.0+ status arrives, which is also
       // the correct value for an older bridge that can never report it.
       this._mowPending = !!this.getCapabilityValue('mower_mow_pending');
-      await this.connectMQTT();
-      this.registerListeners();
-      this.registerFrostListener();
-
-      this.restarting = false;
-      this.retryDelayMs = RETRY_MIN_MS;
+      // Before connecting: the retained status arrives while connectMQTT() still runs.
+      this.suspectCounters = {};
       const lastColVal = this.getCapabilityValue('mower_collisions');
       this.lastCollisions = typeof lastColVal === 'number' ? lastColVal : undefined;
 
@@ -138,6 +134,12 @@ module.exports = class MyDevice extends Homey.Device {
       const lastRunVal = this.getCapabilityValue('mower_running_time');
       this.lastRunningTimeSeconds = typeof lastRunVal === 'number' ? lastRunVal * 3600 : undefined;
 
+      await this.connectMQTT();
+      this.registerListeners();
+      this.registerFrostListener();
+
+      this.restarting = false;
+      this.retryDelayMs = RETRY_MIN_MS;
       this.updateAvailability();
     } catch (error) {
       this.error(error);
@@ -226,6 +228,22 @@ module.exports = class MyDevice extends Homey.Device {
     if (!this.seenStatusFields.has(field)) {
       throw new Error(this.homey.__('device.notSupportedByBridge'));
     }
+  }
+
+  /**
+   * Filters single misreadings out of a mower counter. A jump (app offline for a long time)
+   * is accepted when the next live status confirms it. A retained status can't confirm: it
+   * may be the same reading again.
+   */
+  acceptCounter(field, value, plausible, maxStep, retained) {
+    const suspect = this.suspectCounters[field];
+    const confirmed = !retained && suspect !== undefined && value >= suspect && value <= suspect + maxStep;
+    if (plausible || confirmed) {
+      delete this.suspectCounters[field];
+      return true;
+    }
+    this.suspectCounters[field] = value;
+    return false;
   }
 
   /**
@@ -412,7 +430,8 @@ module.exports = class MyDevice extends Homey.Device {
                 .catch((err) => this.error('Failed to persist seenStatusFields:', err));
             }
           });
-          this.updateFrostSupport(data, packet && packet.retain);
+          const retained = !!(packet && packet.retain);
+          this.updateFrostSupport(data, retained);
           this.checkOldBridge(data);
 
           // Update customMowDuration if present in status JSON
@@ -597,8 +616,10 @@ module.exports = class MyDevice extends Homey.Device {
           if (data.numberOfCollisions !== undefined) {
             const collisions = Number(data.numberOfCollisions);
             if (!Number.isNaN(collisions)) {
-              if (this.lastCollisions === undefined || collisions <= this.lastCollisions + 100) {
-                if (this.lastCollisions !== undefined && collisions > this.lastCollisions) {
+              const plausible = this.lastCollisions === undefined || collisions <= this.lastCollisions + 100;
+              if (this.acceptCounter('numberOfCollisions', collisions, plausible, 100, retained)) {
+                // A confirmed jump happened while offline, so it is no collision right now.
+                if (plausible && this.lastCollisions !== undefined && collisions > this.lastCollisions) {
                   this.log(`Collision count increased from ${this.lastCollisions} to ${collisions}. Triggering collision alarm.`);
                   this.triggerCollisionAlarm().catch((err) => this.error(err));
                 }
@@ -614,7 +635,8 @@ module.exports = class MyDevice extends Homey.Device {
           if (data.totalRunningTime !== undefined) {
             const runningSeconds = Number(data.totalRunningTime);
             if (!Number.isNaN(runningSeconds)) {
-              if (this.lastRunningTimeSeconds === undefined || runningSeconds <= this.lastRunningTimeSeconds + 604800) {
+              const plausible = this.lastRunningTimeSeconds === undefined || runningSeconds <= this.lastRunningTimeSeconds + 604800;
+              if (this.acceptCounter('totalRunningTime', runningSeconds, plausible, 604800, retained)) {
                 const runningHrs = Math.round((runningSeconds / 3600) * 10) / 10;
                 this.setCapabilityValue('mower_running_time', runningHrs).catch((err) => this.error(err));
                 this.lastRunningTimeSeconds = runningSeconds;
@@ -651,7 +673,8 @@ module.exports = class MyDevice extends Homey.Device {
           if (data.numberOfChargingCycles !== undefined) {
             const cycles = Number(data.numberOfChargingCycles);
             if (!Number.isNaN(cycles)) {
-              if (this.lastChargingCycles === undefined || cycles <= this.lastChargingCycles + 20) {
+              const plausible = this.lastChargingCycles === undefined || cycles <= this.lastChargingCycles + 20;
+              if (this.acceptCounter('numberOfChargingCycles', cycles, plausible, 20, retained)) {
                 this.setCapabilityValue('mower_charging_cycles', cycles).catch((err) => this.error(err));
                 this.lastChargingCycles = cycles;
               } else {
