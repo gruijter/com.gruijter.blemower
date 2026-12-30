@@ -1,4 +1,7 @@
 {
+  "1.5.0": {
+    "en": "Fix saving settings. Fix weekly schedule. Fix reconnect. Fix collision alarm. Fix double flows. Remove battery alarm. Rename Activity flow tag."
+  },
   "1.4.0": {
     "en": "Fix MQTT connection recovery. Fix frost protection. Add timeline message for new bridge version available. Update dependencies."
   },
