@@ -1,6 +1,6 @@
 {
   "id": "com.gruijter.blemower",
-  "version": "1.5.0",
+  "version": "1.5.1",
   "compatibility": ">=12.5.0",
   "sdk": 3,
   "brandColor": "#EC520D",

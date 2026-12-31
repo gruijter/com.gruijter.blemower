@@ -60,6 +60,9 @@ const RETRY_MAX_MS = 5 * 60 * 1000;
 const FROST_BRIDGE_MIN_VERSION = '1.8.0';
 const FROST_MISSING_POLLS = 5;
 
+// Bridge v1.8.4+ publishes every minute. Older ones only per poll (MOWER_POLL, default 60 s).
+const BRIDGE_SILENT_MS = 10 * 60 * 1000;
+
 const COLLISION_ALARM_MS = 10 * 1000;
 // Largest believable increase of a mower counter between two status updates.
 const MAX_STEP_COLLISIONS = 100;
@@ -104,6 +107,8 @@ module.exports = class MyDevice extends Homey.Device {
       this.applySettings(this.getSettings());
       this.bridgeOnline = undefined;
       this.mowerOnline = undefined;
+      // Stored, so an app restart does not trust the retained 'online' of a dead bridge.
+      this.bridgeSilent = !!this.getStoreValue('bridgeSilent');
       // Bridge update notices are posted once per (re)start of the device.
       this.notifiedBridgeVersion = null;
       this.notifiedOldBridge = false;
@@ -344,7 +349,28 @@ module.exports = class MyDevice extends Homey.Device {
     await this.endClient();
   }
 
+  /**
+   * Retained topics can say 'online' forever, e.g. after a power failure of the bridge.
+   * So the bridge only counts as online while it keeps publishing.
+   */
+  startSilenceTimer() {
+    this.homey.clearTimeout(this.silenceTimer);
+    this.silenceTimer = this.homey.setTimeout(() => {
+      // Without a broker connection the silence says nothing about the bridge.
+      if (this.client && this.client.connected) this.setBridgeSilent(true);
+    }, BRIDGE_SILENT_MS);
+  }
+
+  setBridgeSilent(silent) {
+    if (this.stopped || this.bridgeSilent === silent) return;
+    this.bridgeSilent = silent;
+    this.log(silent ? 'No messages from the bridge, marking it offline' : 'Bridge is publishing again');
+    this.setStoreValue('bridgeSilent', silent).catch((err) => this.error(err));
+    this.updateAvailability();
+  }
+
   async endClient() {
+    this.homey.clearTimeout(this.silenceTimer);
     const { client } = this;
     if (!client) return;
     this.client = null;
@@ -384,8 +410,18 @@ module.exports = class MyDevice extends Homey.Device {
         try {
           const payloadStr = message.toString().trim();
 
+          // 'offline' on the availability topic can come from the broker (last will).
+          const isLastWill = topic === `${this.settings.topic}/availability` && payloadStr !== 'online';
+          if (!(packet && packet.retain) && !isLastWill) {
+            this.startSilenceTimer();
+            this.setBridgeSilent(false);
+          }
+
           if (topic === `${this.settings.topic}/availability`) {
-            this.bridgeOnline = payloadStr === 'online';
+            const online = payloadStr === 'online';
+            // Repeated every minute by bridge v1.8.4+.
+            if (this.bridgeOnline === online) return;
+            this.bridgeOnline = online;
             this.log(`Bridge availability updated: ${payloadStr}`);
             this.updateAvailability();
             return;
@@ -753,6 +789,7 @@ module.exports = class MyDevice extends Homey.Device {
       };
 
       const subscribeTopics = async (client) => {
+        this.startSilenceTimer();
         try {
           // Bridge first: a new version resets seenStatusFields, which the status then fills.
           const bridgeTopic = `${this.settings.topic}/bridge`;
@@ -891,7 +928,7 @@ module.exports = class MyDevice extends Homey.Device {
       throw new Error(this.homey.__('errors.brokerNotConnected'));
     }
     // Commands are not retained: an offline bridge never gets them.
-    if (this.bridgeOnline === false) throw new Error(this.homey.__('device.bridgeOffline'));
+    if (this.bridgeOnline === false || this.bridgeSilent) throw new Error(this.homey.__('device.bridgeOffline'));
 
     this.log(`Sending command: ${command} to ${this.commandTopic}`);
     await this.client.publishAsync(this.commandTopic, command);
@@ -968,6 +1005,12 @@ module.exports = class MyDevice extends Homey.Device {
     if (this.stopped) return;
     if (!this.client || !this.client.connected) {
       this.setUnavailable(this.homey.__('device.connectionError')).catch((err) => this.error(err));
+      this.setCapabilityValue('alarm_connectivity', true).catch((err) => this.error(err));
+      return;
+    }
+
+    if (this.bridgeSilent) {
+      this.setUnavailable(this.homey.__('device.bridgeOffline')).catch((err) => this.error(err));
       this.setCapabilityValue('alarm_connectivity', true).catch((err) => this.error(err));
       return;
     }

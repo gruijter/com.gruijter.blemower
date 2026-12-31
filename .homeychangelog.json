@@ -1,4 +1,7 @@
 {
+  "1.5.1": {
+    "en": "Fix mower staying available when the bridge is off or has lost power."
+  },
   "1.5.0": {
     "en": "Fix saving settings. Fix weekly schedule. Fix reconnect. Fix collision alarm. Fix double flows. Remove battery alarm. Rename Activity flow tag."
   },
